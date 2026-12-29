@@ -1,0 +1,238 @@
+import 'package:chess_mate/puzzles/puzzle_judge.dart';
+import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
+import 'package:chess_mate/screens/puzzle_solver_screen.dart';
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/plain_text.dart';
+import 'puzzles_support.dart';
+
+Finder key(String k) => find.byKey(Key(k));
+
+void main() {
+  late PuzzleProgressStore store;
+
+  Future<void> open(WidgetTester t, PuzzleSolverScreen screen) async {
+    phone(t);
+    store = PuzzleProgressStore(storage: MemoryPuzzleProgressStorage());
+    await t.pumpWidget(host(puzzleSession(puzzles: store), screen));
+    await t.pump();
+  }
+
+  testWidgets('the board sits in the middle of a phone screen', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [backRank()], judge: const StrictJudge()),
+    );
+    final board = t.getCenter(find.byKey(const Key('puzzle-board')));
+    final screen = t.getCenter(find.byType(PuzzleSolverScreen));
+    expect(board.dy, closeTo(screen.dy, 15));
+  });
+
+  testWidgets('the right move solves the puzzle and is recorded', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [backRank()], judge: const StrictJudge()),
+    );
+    expect(find.text('White to move: find checkmate'), findsOneWidget);
+    expect(find.text('From your game vs bob, move 11'), findsOneWidget);
+    expect(key('puzzle-next'), findsNothing);
+
+    await tapMove(t, 'a1a8');
+
+    expect(find.text('Solved!'), findsOneWidget);
+    expect(findPlainContaining('is checkmate'), findsOneWidget);
+    expect(findPlainContaining('In the game you played Kf1'), findsOneWidget);
+    expect(key('puzzle-next'), findsOneWidget);
+    final p = store.progressOf('g#21');
+    expect(p.solved, isTrue);
+    expect(p.box, 2);
+    expect(p.streak, 1);
+  });
+
+  testWidgets('a wrong move is refused, then the right one is "not clean"', (
+    t,
+  ) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [backRank()], judge: const StrictJudge()),
+    );
+    await tapMove(t, 'g1f1');
+    await t.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Not that one'), findsOneWidget);
+    expect(key('puzzle-next'), findsNothing);
+    expect(store.progressOf('g#21').isNew, isTrue);
+
+    await tapMove(t, 'a1a8');
+    expect(find.text('Solved'), findsOneWidget); // no "!": it took a retry
+    final p = store.progressOf('g#21');
+    expect(p.solved, isTrue);
+    expect(p.box, 1);
+    expect(p.streak, 0);
+  });
+
+  testWidgets('a move the judge likes ends the puzzle as solved', (t) async {
+    final judge = FakeJudge();
+    await open(t, PuzzleSolverScreen(puzzles: [backRank()], judge: judge));
+    await tapMove(t, 'g1f1');
+    await t.pump(const Duration(milliseconds: 100));
+
+    expect(judge.asked, 1);
+    expect(findPlainContaining('That works too'), findsOneWidget);
+    expect(findPlainContaining('Ra8'), findsOneWidget);
+    expect(store.progressOf('g#21').solved, isTrue);
+    expect(store.progressOf('g#21').box, 2);
+  });
+
+  testWidgets('a move that checkmates is accepted without asking', (t) async {
+    final judge = FakeJudge(accept: false);
+    await open(
+      t,
+      PuzzleSolverScreen(
+        puzzles: [
+          backRank().copyWith(fen: '6k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - - 0 1'),
+        ],
+        judge: judge,
+      ),
+    );
+    await tapMove(t, 'e1e8');
+    expect(find.text('Solved!'), findsOneWidget);
+    expect(judge.asked, 0);
+  });
+
+  testWidgets('hints go from the piece to the move', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [backRank()], judge: const StrictJudge()),
+    );
+    await t.tap(key('puzzle-hint'));
+    await t.pump();
+    expect(find.textContaining('Try moving the piece on a1'), findsOneWidget);
+    await t.tap(key('puzzle-hint'));
+    await t.pump();
+    expect(find.text('Move it as the arrow shows.'), findsOneWidget);
+
+    await tapMove(t, 'a1a8');
+    expect(find.text('Solved'), findsOneWidget); // a hint was used
+    expect(store.progressOf('g#21').box, 1);
+  });
+
+  testWidgets('showing the solution plays it out and counts as given up', (
+    t,
+  ) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [backRank()], judge: const StrictJudge()),
+    );
+    await t.tap(key('puzzle-solution'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 900));
+
+    expect(find.text('The solution'), findsOneWidget);
+    expect(findPlain('1. Ra8#'), findsNWidgets(2)); // coach and arrows
+    expect(key('puzzle-next'), findsOneWidget);
+    final p = store.progressOf('g#21');
+    expect(p.solved, isFalse);
+    expect(p.attempts, 1);
+    expect(p.box, 1);
+  });
+
+  testWidgets('a mate in two: the reply is played for you', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [ladder()], judge: const StrictJudge()),
+    );
+    expect(find.text('White to move: find checkmate in 2'), findsOneWidget);
+
+    await tapMove(t, 'b1b7');
+    expect(find.text('Good. Keep going.'), findsOneWidget);
+    expect(key('puzzle-next'), findsNothing);
+
+    await t.pump(const Duration(milliseconds: 700));
+    expect(find.text('Your move again.'), findsOneWidget);
+
+    await tapMove(t, 'a2a8');
+    expect(find.text('Solved!'), findsOneWidget);
+    expect(findPlain('Rb7 starts a forced checkmate in 2.'), findsOneWidget);
+    expect(store.progressOf('g#31').solved, isTrue);
+  });
+
+  testWidgets('moving while the opponent replies does nothing', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [ladder()], judge: const StrictJudge()),
+    );
+    await tapMove(t, 'b1b7');
+    await tapMove(t, 'a2a8'); // too early
+    expect(key('puzzle-next'), findsNothing);
+    await t.pump(const Duration(milliseconds: 700));
+    await tapMove(t, 'a2a8');
+    expect(find.text('Solved!'), findsOneWidget);
+  });
+
+  testWidgets('black puzzles are shown from black\'s side', (t) async {
+    const fen = 'r5k1/5ppp/8/8/8/8/8/6K1 b - - 0 1';
+    await open(
+      t,
+      PuzzleSolverScreen(
+        puzzles: [
+          backRank().copyWith(fen: fen, solution: const ['a8a1']),
+        ],
+        judge: const StrictJudge(),
+      ),
+    );
+    expect(find.textContaining('Black to move'), findsOneWidget);
+    await tapMove(t, 'a8a1', orientation: Side.black);
+    expect(find.text('Solved!'), findsOneWidget);
+  });
+
+  testWidgets('a session ends with a summary', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(
+        puzzles: [backRank(), ladder()],
+        judge: const StrictJudge(),
+      ),
+    );
+    expect(find.text('Puzzle 1 of 2'), findsOneWidget);
+    await tapMove(t, 'a1a8');
+    expect(find.text('Next puzzle'), findsOneWidget);
+    await t.tap(key('puzzle-next'));
+    await t.pump();
+    expect(find.text('Puzzle 2 of 2'), findsOneWidget);
+
+    // Give up on the second one.
+    await t.tap(key('puzzle-solution'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 2500));
+    expect(find.text('Finish'), findsOneWidget);
+    await t.tap(key('puzzle-next'));
+    await t.pump();
+
+    expect(key('puzzle-summary'), findsOneWidget);
+    expect(find.text('You solved 1 of 2 without any help.'), findsOneWidget);
+  });
+
+  testWidgets('"See the game" only appears when the game was kept', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [backRank()], judge: const StrictJudge()),
+    );
+    await tapMove(t, 'a1a8');
+    expect(key('puzzle-open-game'), findsNothing);
+
+    // A new session, like a new route in the app: its own screen state.
+    await open(
+      t,
+      PuzzleSolverScreen(
+        key: const ValueKey('second-session'),
+        puzzles: [backRank(pgn: '1. e4 e5 *')],
+        judge: const StrictJudge(),
+      ),
+    );
+    await tapMove(t, 'a1a8');
+    expect(key('puzzle-open-game'), findsOneWidget);
+  });
+}

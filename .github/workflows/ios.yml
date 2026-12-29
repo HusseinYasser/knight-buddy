@@ -1,0 +1,48 @@
+# Checks once a week that the iPhone app still builds. Mac machines cost about
+# ten times as much as Linux ones, so this is not part of every pull request.
+# Nothing is signed, so the result cannot be installed or published.
+name: iPhone build
+
+on:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays, 05:17 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/ios.yml
+      - ios/**
+      - tool/drop_unused_art.sh
+      - packages/stockfish/ios/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iPhone build
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Build
+        run: flutter build ios --release --no-codesign -v > build.log 2>&1
+      - name: Only the piece sets we may share are inside
+        run: |
+          cd build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/packages/chessground/assets
+          ls piece_sets
+          test "$(ls piece_sets | sort | tr '\n' ' ')" = "cburnett celtic fantasy merida mpchess rhosgfx "
+          test ! -e boards
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          grep -nE "error:|fatal|Undefined symbol" build.log | cut -c1-400 | tail -40
+          tail -30 build.log | cut -c1-400

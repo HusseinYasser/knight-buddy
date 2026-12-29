@@ -1,0 +1,240 @@
+import 'package:dartchess/dartchess.dart';
+
+import '../engine/score.dart';
+import 'coach_request.dart';
+import 'san_line.dart';
+
+/// Rough piece values used to decide whether a piece is "hanging".
+int pieceValue(Role role) => switch (role) {
+  Role.pawn => 1,
+  Role.knight => 3,
+  Role.bishop => 3,
+  Role.rook => 5,
+  Role.queen => 9,
+  Role.king => 100,
+};
+
+/// What a single move does, computed from the board.
+class MoveFacts {
+  const MoveFacts({
+    required this.san,
+    required this.uci,
+    required this.piece,
+    required this.from,
+    required this.to,
+    required this.captured,
+    required this.isEnPassant,
+    required this.promotion,
+    required this.isCastle,
+    required this.givesCheck,
+    required this.isCheckmate,
+    required this.opponentReplies,
+  });
+
+  final String san;
+  final String uci;
+  final Role piece;
+  final Square from;
+  final Square to;
+
+  /// The piece that was taken, null if the move is not a capture.
+  final Role? captured;
+  final bool isEnPassant;
+
+  /// The piece a pawn became, null if the move is not a promotion.
+  final Role? promotion;
+  final bool isCastle;
+  final bool givesCheck;
+  final bool isCheckmate;
+
+  /// How many legal moves the opponent has after this one.
+  final int opponentReplies;
+
+  bool get isCapture => captured != null;
+
+  static MoveFacts compute(Position pos, Move move) {
+    final (next, san) = pos.makeSan(move);
+    final normal = move as NormalMove;
+    final piece = pos.board.pieceAt(normal.from)!;
+    final target = pos.board.pieceAt(normal.to);
+
+    // After normalization castling is "king takes own rook".
+    final isCastle =
+        piece.role == Role.king &&
+        target != null &&
+        target.color == piece.color &&
+        target.role == Role.rook;
+    final isEnPassant =
+        piece.role == Role.pawn &&
+        target == null &&
+        normal.from.file != normal.to.file;
+    final Role? captured = isCastle
+        ? null
+        : isEnPassant
+        ? Role.pawn
+        : target?.role;
+
+    return MoveFacts(
+      san: san,
+      uci: move.uci,
+      piece: piece.role,
+      from: normal.from,
+      to: isCastle ? _castleKingSquare(normal) : normal.to,
+      captured: captured,
+      isEnPassant: isEnPassant,
+      promotion: normal.promotion,
+      isCastle: isCastle,
+      givesCheck: next.isCheck,
+      isCheckmate: next.isCheckmate,
+      opponentReplies: next.legalMoves.values.fold(0, (n, s) => n + s.size),
+    );
+  }
+
+  /// Where the king ends up when castling (g or c file).
+  static Square _castleKingSquare(NormalMove m) {
+    final kingSide = m.to.file > m.from.file;
+    final file = kingSide ? File.g : File.c;
+    return Square.fromName('${file.name}${m.from.rank.name}');
+  }
+}
+
+/// A piece in danger: attacked, and either not defended or attacked by
+/// something worth less than it.
+class PieceThreat {
+  const PieceThreat({
+    required this.square,
+    required this.role,
+    required this.attackers,
+    required this.defended,
+  });
+
+  final Square square;
+  final Role role;
+
+  /// Roles of the attacking pieces, cheapest first.
+  final List<Role> attackers;
+  final bool defended;
+
+  @override
+  String toString() =>
+      'PieceThreat($role ${square.name}, attackers $attackers, defended: $defended)';
+}
+
+/// Facts about one reviewed move, computed from the position and the engine
+/// scores so the coach never has to guess them.
+///
+/// Simplifications: a piece counts as defended if any friendly piece attacks
+/// its square, and pins or x-rays are ignored.
+class ChessFacts {
+  const ChessFacts({
+    required this.mover,
+    required this.played,
+    required this.best,
+    required this.playedIsBest,
+    required this.bestForcesMateIn,
+    required this.playedKeepsMateIn,
+    required this.playedAllowsMateIn,
+    required this.moverThreatenedBefore,
+    required this.opponentHangingBefore,
+    required this.moverHangingAfter,
+  });
+
+  final Side mover;
+  final MoveFacts played;
+
+  /// The engine's move, null if the game was already over.
+  final MoveFacts? best;
+  final bool playedIsBest;
+
+  /// After the best move the mover mates in this many moves, if forced.
+  final int? bestForcesMateIn;
+
+  /// After the move played, the mover still mates in this many moves.
+  final int? playedKeepsMateIn;
+
+  /// After the move played, the opponent mates in this many moves.
+  final int? playedAllowsMateIn;
+
+  /// The mover's pieces that were under real threat before the move.
+  final List<PieceThreat> moverThreatenedBefore;
+
+  /// The opponent's pieces the mover could have won before the move.
+  final List<PieceThreat> opponentHangingBefore;
+
+  /// The mover's pieces that are hanging after the move that was played.
+  final List<PieceThreat> moverHangingAfter;
+
+  /// Computes the facts for [request]. Throws [ArgumentError] if the request's
+  /// moves don't fit its positions.
+  static ChessFacts compute(CoachRequest request) {
+    final before = Chess.fromSetup(Setup.parseFen(request.fenBefore));
+    final mover = request.mover;
+
+    final playedMove = parseUciMove(before, request.playedUci);
+    if (playedMove == null) {
+      throw ArgumentError('Illegal played move ${request.playedUci}');
+    }
+    final played = MoveFacts.compute(before, playedMove);
+    final after = before.play(playedMove);
+
+    MoveFacts? best;
+    final bestUci = request.bestMoveUci;
+    if (bestUci != null) {
+      final bestMove = parseUciMove(before, bestUci);
+      if (bestMove == null) throw ArgumentError('Illegal best move $bestUci');
+      best = MoveFacts.compute(before, bestMove);
+    }
+
+    return ChessFacts(
+      mover: mover,
+      played: played,
+      best: best,
+      playedIsBest: request.playedBest,
+      bestForcesMateIn: _mateFor(request.scoreBefore, mover),
+      playedKeepsMateIn: _mateFor(request.scoreAfter, mover),
+      playedAllowsMateIn: _mateFor(request.scoreAfter, mover.opposite),
+      moverThreatenedBefore: threatenedPieces(before, mover),
+      opponentHangingBefore: threatenedPieces(before, mover.opposite),
+      moverHangingAfter: threatenedPieces(after, mover),
+    );
+  }
+
+  /// Moves until [side] gives checkmate by force, from [score], or null.
+  static int? _mateFor(Score score, Side side) {
+    final mate = score.mate;
+    if (mate == null || mate == 0) return null;
+    if (side == Side.white && mate > 0) return mate;
+    if (side == Side.black && mate < 0) return -mate;
+    return null;
+  }
+}
+
+/// [owner]'s pieces (never the king) that the other side attacks and that are
+/// undefended or attacked by a cheaper piece. Most valuable first.
+List<PieceThreat> threatenedPieces(Position pos, Side owner) {
+  final threats = <PieceThreat>[];
+  for (final square in pos.board.bySide(owner).squares) {
+    final piece = pos.board.pieceAt(square)!;
+    if (piece.role == Role.king) continue;
+
+    final attackerSquares = pos.board.attacksTo(square, owner.opposite);
+    if (attackerSquares.isEmpty) continue;
+    final attackers = [
+      for (final a in attackerSquares.squares) pos.board.pieceAt(a)!.role,
+    ]..sort((a, b) => pieceValue(a).compareTo(pieceValue(b)));
+    final defended = pos.board.attacksTo(square, owner).isNotEmpty;
+
+    if (!defended || pieceValue(attackers.first) < pieceValue(piece.role)) {
+      threats.add(
+        PieceThreat(
+          square: square,
+          role: piece.role,
+          attackers: attackers,
+          defended: defended,
+        ),
+      );
+    }
+  }
+  threats.sort((a, b) => pieceValue(b.role).compareTo(pieceValue(a.role)));
+  return threats;
+}

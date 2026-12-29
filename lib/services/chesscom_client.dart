@@ -1,0 +1,133 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../models/chesscom_game.dart';
+import '../models/chesscom_profile.dart';
+import '../models/chesscom_stats.dart';
+
+/// Thrown for any problem fetching from chess.com, with a user-facing message.
+class ChessComException implements Exception {
+  const ChessComException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Minimal client for the chess.com public (read-only) API.
+/// Docs: https://www.chess.com/news/view/published-data-api
+class ChessComClient {
+  ChessComClient({http.Client? httpClient})
+    : _http = httpClient ?? http.Client();
+
+  static const _host = 'api.chess.com';
+  // chess.com asks API clients to identify themselves. Generic on purpose.
+  static const _headers = {'User-Agent': 'KnightBuddy/0.1'};
+
+  static const _unexpected = ChessComException(
+    'Unexpected response from chess.com',
+  );
+
+  final http.Client _http;
+
+  /// Fetches the player's games from their most recent [months] monthly
+  /// archives, newest first. Variants and games without a PGN are skipped.
+  Future<List<ChessComGame>> fetchRecentGames(
+    String username, {
+    int months = 2,
+  }) async {
+    final name = username.trim().toLowerCase();
+    if (name.isEmpty) {
+      throw const ChessComException('Enter a chess.com username');
+    }
+
+    final archives = await _getJson(
+      Uri.https(_host, '/pub/player/$name/games/archives'),
+      notFound: 'No chess.com user named "$username"',
+    );
+    final listed = archives['archives'];
+    if (listed is! List?) throw _unexpected;
+    final urls = [
+      for (final url in listed ?? const [])
+        if (url is String) url else throw _unexpected,
+    ];
+    if (urls.isEmpty) return const [];
+
+    final games = <ChessComGame>[];
+    // Archive URLs are chronological; take the last [months] and newest first.
+    for (final url in urls.reversed.take(months)) {
+      final month = await _getJson(
+        Uri.parse(url),
+        notFound: 'Game archive not found',
+      );
+      final listed = month['games'];
+      if (listed is! List?) throw _unexpected;
+      for (final g in listed ?? const []) {
+        final parsed = ChessComGame.tryParse(g);
+        if (parsed != null) games.add(parsed);
+      }
+    }
+    games.sort((a, b) => b.endTime.compareTo(a.endTime));
+    return games;
+  }
+
+  /// Fetches a player's public profile (avatar, title, name).
+  Future<ChessComProfile> fetchProfile(String username) async {
+    final name = username.trim().toLowerCase();
+    if (name.isEmpty) {
+      throw const ChessComException('Enter a chess.com username');
+    }
+    final json = await _getJson(
+      Uri.https(_host, '/pub/player/$name'),
+      notFound: 'No chess.com user named "$username"',
+    );
+    return ChessComProfile.fromJson(json);
+  }
+
+  /// Fetches a player's current ratings (rapid, blitz, bullet).
+  Future<ChessComStats> fetchStats(String username) async {
+    final name = username.trim().toLowerCase();
+    if (name.isEmpty) {
+      throw const ChessComException('Enter a chess.com username');
+    }
+    final json = await _getJson(
+      Uri.https(_host, '/pub/player/$name/stats'),
+      notFound: 'No chess.com user named "$username"',
+    );
+    return ChessComStats.fromJson(json);
+  }
+
+  Future<Map<String, dynamic>> _getJson(
+    Uri uri, {
+    required String notFound,
+  }) async {
+    final http.Response res;
+    try {
+      res = await _http
+          .get(uri, headers: _headers)
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const ChessComException('chess.com took too long to respond');
+    } on Exception {
+      throw const ChessComException(
+        'Could not reach chess.com. Check your connection.',
+      );
+    }
+    if (res.statusCode == 404) throw ChessComException(notFound);
+    if (res.statusCode == 429) {
+      throw const ChessComException('Too many requests. Try again shortly.');
+    }
+    if (res.statusCode != 200) {
+      throw ChessComException('chess.com error (HTTP ${res.statusCode})');
+    }
+    try {
+      final body = json.decode(res.body);
+      if (body is Map<String, dynamic>) return body;
+    } on FormatException {
+      // Said below.
+    }
+    throw _unexpected;
+  }
+}

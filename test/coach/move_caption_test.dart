@@ -1,0 +1,670 @@
+import 'dart:io';
+
+import 'package:chess_mate/analysis/move_review.dart';
+import 'package:chess_mate/analysis/special_moves.dart';
+import 'package:chess_mate/coach/coach_request.dart';
+import 'package:chess_mate/coach/move_caption.dart';
+import 'package:chess_mate/coach/move_purpose.dart';
+import 'package:chess_mate/engine/score.dart';
+import 'package:chess_mate/models/parsed_game.dart';
+import 'package:dartchess/dartchess.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'coach_fixtures.dart';
+import 'real_game_fixture.dart';
+
+const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+/// What the move does, with sides called White and Black.
+const nothing = '(no caption)';
+
+String says(String fen, String uci, {Side? you}) {
+  final mover = fen.split(' ')[1] == 'w' ? Side.white : Side.black;
+  return MoveCaptioner(you: you)
+          .purposeOnly(fenBefore: fen, uci: uci, mover: mover)
+          ?.text ??
+      nothing;
+}
+
+/// A request for [uci] in [fen] with the given verdict.
+CoachRequest request({
+  required String fen,
+  required String uci,
+  required String san,
+  required MoveQuality quality,
+  required Side mover,
+  Score before = const Score.cp(0),
+  Score after = const Score.cp(0),
+  String? bestUci,
+  String? bestSan,
+  bool isMiss = false,
+  SpecialMove? special,
+  double playedWin = 0.6,
+}) {
+  final pos = Chess.fromSetup(Setup.parseFen(fen));
+  final played = parseUci(pos, uci);
+  return CoachRequest(
+    ply: 1,
+    mover: mover,
+    moveLabel: san,
+    playedSan: san,
+    playedUci: uci,
+    quality: quality,
+    isMiss: isMiss,
+    winLoss: 0.3,
+    bestWinChance: 0.9,
+    playedWinChance: playedWin,
+    special: special,
+    fenBefore: fen,
+    fenAfter: pos.play(played).fen,
+    scoreBefore: before,
+    scoreAfter: after,
+    bestMoveUci: bestUci,
+    bestMoveSan: bestSan,
+  );
+}
+
+Move parseUci(Position pos, String uci) {
+  var m = Move.parse(uci)!;
+  if (m is NormalMove) m = pos.normalizeMove(m);
+  return m;
+}
+
+/// How many sentences a caption has (ends with . ! or ?), ignoring the dot in
+/// "O-O" style notation, which has none.
+int sentences(String text) => RegExp(r'[.!?](\s|$)').allMatches(text).length;
+
+const praiseWords = [
+  'good move',
+  'great',
+  'nice',
+  'well played',
+  'excellent',
+  'brilliant',
+  'best move',
+];
+
+const openingNames = [
+  'sicilian',
+  'italian',
+  'ruy',
+  'spanish',
+  'gambit',
+  'defense',
+  'defence',
+  'opening',
+  "king's indian",
+  "queen's",
+  'caro',
+  'french',
+  'scandinavian',
+  'english',
+  'london',
+];
+
+void main() {
+  group('what a move does', () {
+    test('developing a knight', () {
+      expect(says(start, 'g1f3'), 'White develops the knight.');
+      expect(says(start, 'b8c6', you: Side.black), isNot(contains('White')));
+    });
+
+    test('two short facts share one sentence', () {
+      expect(
+        says(
+          'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+          'g1f3',
+        ),
+        'Attacks the pawn on e5 and develops the knight.',
+      );
+    });
+
+    test('protecting a pawn, whether or not it was under attack', () {
+      expect(
+        says(
+          'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+          'b8c6',
+        ),
+        'Protects the pawn on e5 and develops the knight.',
+      );
+      expect(
+        says(
+          'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2',
+          'b8c6',
+        ),
+        'Protects the pawn on e5 and develops the knight.',
+      );
+    });
+
+    test('castling', () {
+      expect(
+        says(
+          'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 6 5',
+          'e1g1',
+        ),
+        'White castles to tuck the king away safely.',
+      );
+    });
+
+    test('taking a pawn is on the board, so it is not narrated', () {
+      const fen =
+          'rnbqkbnr/ppp2ppp/8/3pp3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3';
+      expect(says(fen, 'f3e5'), nothing);
+      expect(
+        says(
+          'rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 3',
+          'd4e3',
+        ),
+        nothing,
+      );
+    });
+
+    test('taking a piece is said when it starts a trade', () {
+      expect(
+        says('k7/1p6/2n5/1B6/8/8/8/K7 w - - 0 1', 'b5c6'),
+        startsWith('White takes the knight, offering a trade.'),
+      );
+    });
+
+    test('check with only one legal reply', () {
+      expect(
+        says(bg4Fen, 'd7g4'),
+        'Black gives check, and the king has only one legal reply.',
+      );
+    });
+
+    test('checkmate says it all', () {
+      expect(
+        says(
+          'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
+          'h5f7',
+        ),
+        'White delivers checkmate.',
+      );
+    });
+
+    test('promotion with check', () {
+      expect(
+        says('k7/4P3/8/8/8/8/8/4K3 w - - 0 1', 'e7e8q'),
+        'Promotes the pawn to a queen and gives check.',
+      );
+    });
+
+    test('a fork names both pieces', () {
+      expect(
+        says('q3r3/1p6/8/3N4/8/7k/8/6K1 w - - 0 1', 'd5c7'),
+        'White attacks the queen on a8 and the rook on e8 at once.',
+      );
+    });
+
+    test('check and an attack on a rook', () {
+      expect(
+        says('r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', 'd5c7'),
+        'Gives check and attacks the rook on a8.',
+      );
+    });
+
+    test('moving an attacked piece out of danger', () {
+      expect(
+        says(
+          'rnbqkbnr/ppp1pppp/8/3p4/4N3/8/PPPPPPPP/R1BQKBNR w KQkq - 0 2',
+          'e4c3',
+        ),
+        'White moves the knight out of danger.',
+      );
+    });
+
+    test('blocking a check and attacking at once', () {
+      expect(
+        says(
+          'rnbqkbnr/pppp1ppp/8/4Q3/8/8/PPPP1PPP/RNB1KBNR b KQkq - 0 3',
+          'd8e7',
+          you: Side.black,
+        ),
+        'Blocks the check and attacks the queen on e5.',
+      );
+    });
+
+    test('taking the piece that attacked your queen saves the queen', () {
+      expect(
+        says(bg4Fen, 'f8a3', you: Side.black),
+        'Takes the knight and saves your queen.',
+      );
+    });
+
+    test('claiming the center', () {
+      expect(says(start, 'e2e4'), 'White claims space in the center.');
+    });
+
+    test('a quiet move has nothing to say', () {
+      expect(says(start, 'a2a3'), nothing);
+    });
+
+    test('speaking to the player, about the opponent, or by colour', () {
+      expect(says(start, 'g1f3', you: Side.white), 'You develop the knight.');
+      expect(
+        says(start, 'g1f3', you: Side.black),
+        'Your opponent develops the knight.',
+      );
+      expect(says(start, 'g1f3'), 'White develops the knight.');
+    });
+
+    test('it names the viewer\'s own pieces as "your"', () {
+      expect(
+        says(
+          'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2',
+          'b8c6',
+          you: Side.black,
+        ),
+        'Protects your pawn on e5 and develops the knight.',
+      );
+    });
+
+    test('an illegal move gives an empty list, not a crash', () {
+      expect(MovePurpose.compute(start, 'e2e5'), isEmpty);
+      expect(MovePurpose.compute('nonsense', 'e2e4'), isEmpty);
+    });
+  });
+
+  group('caption follows the verdict', () {
+    const captioner = MoveCaptioner(you: Side.black);
+
+    MoveCaption? caption(CoachRequest r, {String? replyUci}) =>
+        captioner.fromRequest(r, replyUci: replyUci);
+
+    test('your own best move says why it is good, in one sentence', () {
+      final c = caption(
+        request(
+          fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+          uci: 'e7e5',
+          san: 'e5',
+          quality: MoveQuality.best,
+          mover: Side.black,
+          bestUci: 'e7e5',
+          bestSan: 'e5',
+        ),
+      )!;
+      expect(c.tone, CaptionTone.praise);
+      expect(c.text, 'You claim space in the center.');
+    });
+
+    test('the opponent is never praised, only described', () {
+      final c = caption(
+        request(
+          fen: start,
+          uci: 'g1f3',
+          san: 'Nf3',
+          quality: MoveQuality.best,
+          mover: Side.white,
+          bestUci: 'g1f3',
+          bestSan: 'Nf3',
+        ),
+      )!;
+      expect(c.tone, CaptionTone.neutral);
+      expect(c.text, 'Your opponent develops the knight.');
+    });
+
+    test('a quiet best move has no caption at all', () {
+      final c = caption(
+        request(
+          fen: start,
+          uci: 'a2a3',
+          san: 'a3',
+          quality: MoveQuality.best,
+          mover: Side.white,
+        ),
+      );
+      expect(c, isNull);
+    });
+
+    test('a good (not best) move is plain, without praise', () {
+      final c = caption(
+        request(
+          fen: start,
+          uci: 'g1f3',
+          san: 'Nf3',
+          quality: MoveQuality.good,
+          mover: Side.white,
+          bestUci: 'e2e4',
+          bestSan: 'e4',
+        ),
+      )!;
+      expect(c.tone, CaptionTone.neutral);
+      expect(c.text, 'Your opponent develops the knight.');
+    });
+
+    test('an inaccuracy names the more accurate move gently', () {
+      final c = caption(
+        request(
+          fen: start,
+          uci: 'a2a3',
+          san: 'a3',
+          quality: MoveQuality.inaccuracy,
+          mover: Side.white,
+          bestUci: 'e2e4',
+          bestSan: 'e4',
+        ),
+      )!;
+      expect(c.tone, CaptionTone.note);
+      expect(c.text, 'A more accurate move was e4.');
+    });
+
+    test(
+      'a blunder that skips a forced mate: two sentences, problem first',
+      () {
+        final c = caption(
+          request(
+            fen: bg4Fen,
+            uci: 'h8g8',
+            san: 'Rg8',
+            quality: MoveQuality.blunder,
+            mover: Side.black,
+            before: const Score.mate(-2),
+            after: const Score.cp(900),
+            bestUci: 'd7g4',
+            bestSan: 'Bg4+',
+          ),
+          replyUci: 'a3c4',
+        )!;
+        expect(c.tone, CaptionTone.problem);
+        expect(
+          c.text,
+          'Missed a forced checkmate in 2 moves: Bg4+ is check, and the king '
+          'has only one legal reply. This allows Nxc4, which takes your queen.',
+        );
+      },
+    );
+
+    test('without the engine reply it says the queen is still attacked', () {
+      final c = caption(
+        request(
+          fen: bg4Fen,
+          uci: 'h8g8',
+          san: 'Rg8',
+          quality: MoveQuality.mistake,
+          mover: Side.black,
+          bestUci: 'd7g4',
+          bestSan: 'Bg4+',
+          after: const Score.cp(500),
+        ),
+      )!;
+      expect(
+        c.text,
+        'Your queen on c4 is still attacked by a knight and nothing protects '
+        'it. A better move was Bg4+.',
+      );
+    });
+
+    test('walking into a forced mate says so', () {
+      final c = caption(
+        request(
+          fen: start,
+          uci: 'f2f3',
+          san: 'f3',
+          quality: MoveQuality.blunder,
+          mover: Side.white,
+          after: const Score.mate(-2),
+          bestUci: 'e2e4',
+          bestSan: 'e4',
+        ),
+      )!;
+      expect(
+        c.text,
+        'This lets you force checkmate in 2 moves. A better move was e4.',
+      );
+    });
+
+    test('with no concrete reason it admits it and does not invent one', () {
+      final c = caption(
+        request(
+          fen: start,
+          uci: 'a2a3',
+          san: 'a3',
+          quality: MoveQuality.mistake,
+          mover: Side.white,
+          bestUci: 'e2e4',
+          bestSan: 'e4',
+        ),
+      )!;
+      expect(c.text, 'The engine prefers e4 here.');
+    });
+
+    test(
+      'a mistake or blunder is never praised and has at most 2 sentences',
+      () {
+        for (final q in [MoveQuality.mistake, MoveQuality.blunder]) {
+          for (final (fen, uci, san, mover, bestUci, bestSan) in [
+            (start, 'g1f3', 'Nf3', Side.white, 'e2e4', 'e4'),
+            (start, 'e2e4', 'e4', Side.white, 'd2d4', 'd4'),
+            (bg4Fen, 'd7g4', 'Bg4+', Side.black, 'f8a3', 'Bxa3'),
+            (bg4Fen, 'f8a3', 'Bxa3', Side.black, 'd7g4', 'Bg4+'),
+          ]) {
+            final c = caption(
+              request(
+                fen: fen,
+                uci: uci,
+                san: san,
+                quality: q,
+                mover: mover,
+                bestUci: bestUci,
+                bestSan: bestSan,
+              ),
+            )!;
+            final text = c.text.toLowerCase();
+            for (final w in praiseWords) {
+              expect(text, isNot(contains(w)), reason: '$q $san: ${c.text}');
+            }
+            expect(c.tone, CaptionTone.problem);
+            expect(sentences(c.text), lessThanOrEqualTo(2), reason: c.text);
+          }
+        }
+      },
+    );
+
+    test('a faster mate follows the purpose in one compact line', () {
+      final c = caption(
+        request(
+          fen: bg4Fen,
+          uci: 'f8a3',
+          san: 'Bxa3',
+          quality: MoveQuality.best,
+          mover: Side.black,
+          before: const Score.mate(-2),
+          after: const Score.mate(-3),
+          bestUci: 'd7g4',
+          bestSan: 'Bg4+',
+        ),
+      )!;
+      expect(
+        c.text,
+        'Takes the knight and saves your queen. Bg4+ mated faster, in 2 moves.',
+      );
+      expect(c.tone, CaptionTone.praise);
+    });
+
+    test('no review yet: only what the move does, neutral', () {
+      final c = captioner.purposeOnly(
+        fenBefore: start,
+        uci: 'g1f3',
+        mover: Side.white,
+      )!;
+      expect(c.tone, CaptionTone.neutral);
+      expect(c.text, 'Your opponent develops the knight.');
+      expect(
+        captioner.purposeOnly(fenBefore: start, uci: 'a2a3', mover: Side.white),
+        isNull,
+      );
+    });
+
+    test('the caption never has numbers from the engine or opening names', () {
+      for (final uci in ['e2e4', 'g1f3', 'a2a3', 'd2d4', 'b1c3']) {
+        for (final q in MoveQuality.values) {
+          final c = caption(
+            request(
+              fen: start,
+              uci: uci,
+              san: uci,
+              quality: q,
+              mover: Side.white,
+              bestUci: 'e2e4',
+              bestSan: 'e4',
+            ),
+          );
+          final text = (c?.text ?? '').toLowerCase();
+          expect(text, isNot(contains('%')));
+          if (q == MoveQuality.book) {
+            // Opening moves only say what the move does: no label, no praise.
+            expect(c?.tone ?? CaptionTone.neutral, CaptionTone.neutral);
+            expect(text, isNot(contains('opening move')));
+          }
+          for (final name in openingNames) {
+            expect(text, isNot(contains(name)), reason: c?.text);
+          }
+        }
+      }
+    });
+  });
+
+  group('forPly on a real game', () {
+    final game = ParsedGame.fromPgn(realGamePgn);
+    final evals = realGameEvals();
+    const captioner = MoveCaptioner(you: Side.black);
+    final reviews = [
+      null,
+      for (var p = 1; p <= game.plies.length; p++)
+        reviewMove(ply: p, game: game, evals: evals),
+    ];
+
+    MoveCaption? caption(int ply) => captioner.forPly(
+      game: game,
+      evals: evals,
+      ply: ply,
+      review: reviews[ply],
+    );
+
+    test('the game has 29 moves and most get a short caption', () {
+      expect(game.plies.length, 29);
+      final said = [for (var p = 1; p <= 29; p++) caption(p)].nonNulls.toList();
+      expect(said.length, greaterThan(15));
+      for (final c in said) {
+        expect(c.text, isNotEmpty);
+        expect(sentences(c.text), lessThanOrEqualTo(3), reason: c.text);
+      }
+    });
+
+    test('the targets the user asked for', () {
+      expect(caption(2)!.text, 'You claim space in the center.');
+      expect(caption(10)!.text, 'Saves your bishop and develops the knight.');
+      expect(caption(15), isNull); // 8.Bb5: a quiet best move
+      expect(
+        caption(28)!.text,
+        'Takes the knight and saves your queen. '
+        'Bg4+ mated faster, in 2 moves.',
+      );
+    });
+
+    test('opponent moves are never praised', () {
+      for (var p = 1; p <= 29; p += 2) {
+        final c = caption(p);
+        if (c != null) expect(c.tone, isNot(CaptionTone.praise));
+      }
+    });
+
+    test('no caption of a mistake or blunder praises it', () {
+      for (var p = 1; p <= 29; p++) {
+        final r = reviews[p]!;
+        if (!r.isMistakeOrWorse) continue;
+        for (final w in praiseWords) {
+          expect(caption(p)!.text.toLowerCase(), isNot(contains(w)));
+        }
+      }
+    });
+
+    test('no opening names anywhere', () {
+      for (var p = 1; p <= 29; p++) {
+        final text = (caption(p)?.text ?? '').toLowerCase();
+        for (final name in openingNames) {
+          expect(text, isNot(contains(name)), reason: 'ply $p: $text');
+        }
+      }
+    });
+
+    test('works with no review (analysis still running)', () {
+      final c = captioner.forPly(game: game, evals: evals, ply: 3)!;
+      expect(c.tone, CaptionTone.neutral);
+      expect(c.text, isNotEmpty);
+    });
+
+    test('outside the game there is no caption', () {
+      expect(captioner.forPly(game: game, evals: evals, ply: 0), isNull);
+      expect(captioner.forPly(game: game, evals: evals, ply: 30), isNull);
+    });
+
+    test('prints the captions for review', () {
+      if (Platform.environment['PRINT_CAPTIONS'] == null) return;
+      for (var p = 1; p <= 29; p++) {
+        final r = reviews[p]!;
+        final n = (p + 1) ~/ 2;
+        final label = p.isOdd ? '$n.' : '$n...';
+        // ignore: avoid_print
+        print(
+          '$label ${game.plies[p - 1].san} [${r.quality.name}'
+          '${r.isMiss ? ', miss' : ''}] ${caption(p)?.text ?? '(no caption)'}',
+        );
+      }
+    });
+  });
+
+  group('great and brilliant moves', () {
+    MoveCaption? special(SpecialMove s, double win, {Side? you = Side.white}) =>
+        MoveCaptioner(you: you).fromRequest(
+          request(
+            fen: start,
+            uci: 'e2e4',
+            san: 'e4',
+            quality: MoveQuality.best,
+            mover: Side.white,
+            special: s,
+            playedWin: win,
+          ),
+        );
+    SpecialMove great(double other, {bool punishes = false}) =>
+        SpecialMove(MoveMark.great, otherWinChance: other, punishes: punishes);
+
+    test('say what the numbers bear out', () {
+      String text(SpecialMove s, double win) => special(s, win)!.text;
+      expect(text(great(0.5), 0.7), 'The only move that keeps your advantage.');
+      expect(text(great(0.2), 0.5), 'The only move that keeps you level.');
+      expect(
+        text(great(0.66), 0.78),
+        'The only good move here: all others are clearly worse.',
+      );
+      expect(
+        text(great(0.5, punishes: true), 0.7),
+        'The only move that makes the most of the mistake.',
+      );
+      const queen = SpecialMove(
+        MoveMark.brilliant,
+        otherWinChance: 0.5,
+        sacrificed: Role.queen,
+      );
+      expect(
+        text(queen, 0.7),
+        'You offer your queen, and you are winning even if it is taken.',
+      );
+      expect(
+        text(queen, 0.52),
+        'You offer your queen, and it holds up even if it is taken.',
+      );
+      expect(special(queen, 0.7)!.tone, CaptionTone.praise);
+    });
+
+    test('are only praised when they are yours', () {
+      for (final you in [Side.black, null]) {
+        final c = special(great(0.5), 0.7, you: you);
+        expect(c?.text ?? '', isNot(contains('only move')));
+        expect(c?.tone ?? CaptionTone.neutral, CaptionTone.neutral);
+      }
+    });
+  });
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android Auto Backup for Android 11 and older.
+
+  Only the shared preferences file is backed up: it holds the connected chess.com
+  account, each account's profile and puzzle progress, and the app's settings.
+  Everything else in the app's data folder (caches, engine and image files) is
+  left out on purpose, so the backup stays tiny and well under the 25 MB limit
+  above which Android skips an app's backup altogether.
+  See docs/android-backup.md.
+-->
+<full-backup-content>
+    <include domain="sharedpref" path="FlutterSharedPreferences.xml" />
+</full-backup-content>

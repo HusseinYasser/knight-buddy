@@ -1,0 +1,4 @@
+# Build output generated when the plugin is compiled
+android/.cxx/
+android/build/
+.dart_tool/

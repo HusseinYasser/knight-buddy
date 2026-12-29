@@ -1,0 +1,113 @@
+import 'package:dartchess/dartchess.dart';
+
+import '../engine/engine_session.dart';
+import '../engine/score.dart';
+import '../engine/uci_engine.dart';
+import 'puzzle.dart';
+
+/// Decides whether a move other than the solution is still a good answer.
+///
+/// The profile only keeps the engine's first choice, so a different move
+/// can be just as good (for example another way to defend a pawn). Saying
+/// "not that one" to such a move would teach something wrong, so the solver
+/// asks a judge before it does.
+abstract class PuzzleJudge {
+  /// True if [played], from the puzzle's position (or the position [before] it
+  /// on the way through a longer line), is about as good as the solution.
+  Future<bool> isAlsoGood(Puzzle puzzle, Position before, Move played);
+
+  Future<void> dispose();
+}
+
+/// Accepts nothing but the solution. Used when there is no engine.
+class StrictJudge implements PuzzleJudge {
+  const StrictJudge();
+
+  @override
+  Future<bool> isAlsoGood(Puzzle puzzle, Position before, Move played) async =>
+      false;
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// Asks the engine. The move is accepted when the position after it is worth
+/// within [tolerance] winning chances of the best move's position, and, when
+/// the best move is a forced mate, only if it keeps a forced mate too.
+class EnginePuzzleJudge implements PuzzleJudge {
+  EnginePuzzleJudge({
+    required this.startEngine,
+    this.depth = 14,
+    this.tolerance = 0.05,
+  });
+
+  final Future<UciEngine> Function() startEngine;
+  final int depth;
+
+  /// How much winning chance the move may give up against the best move.
+  final double tolerance;
+
+  Future<EngineSession>? _session;
+  bool _disposed = false;
+
+  @override
+  Future<bool> isAlsoGood(Puzzle puzzle, Position before, Move played) async {
+    if (_disposed) return false;
+    // The move that went wrong in the game is never "also good".
+    if (puzzle.playedUci != null && puzzle.playedUci == played.uci) {
+      return false;
+    }
+    try {
+      final session = await (_session ??= startEngine().then(
+        (engine) => EngineSession.start(engine),
+      ));
+      if (_disposed) return false;
+      final mover = before.turn;
+      final after = before.play(played);
+      final reply = await session.evaluate(after.fen, depth: depth);
+
+      final mustMate = puzzle.mateIn != null || (puzzle.bestCp ?? 0) >= 1000;
+      final score = reply.score;
+      if (mustMate) return _mates(score, mover);
+
+      final stored = puzzle.bestCp;
+      final bestWin = stored != null
+          ? Score.cp(mover == Side.white ? stored : -stored)
+                .winProbabilityFor(mover)
+          : (await session.evaluate(
+              before.fen,
+              depth: depth,
+            )).score.winProbabilityFor(mover);
+      return score.winProbabilityFor(mover) >= bestWin - tolerance;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Gives the engine back (another screen needs it: the app has only one).
+  /// The next question starts it again.
+  Future<void> release() async {
+    final session = _session;
+    _session = null;
+    if (session == null) return;
+    try {
+      await (await session).dispose();
+    } on Object {
+      // Already gone.
+    }
+  }
+
+  static bool _mates(Score score, Side mover) {
+    if (score.mate == null) return false;
+    final whiteMates = score.mate == 0
+        ? score.winner == Side.white
+        : score.mate! > 0;
+    return whiteMates == (mover == Side.white);
+  }
+
+  @override
+  Future<void> dispose() async {
+    _disposed = true;
+    await release();
+  }
+}
