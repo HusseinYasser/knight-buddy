@@ -35,29 +35,19 @@ them back as puzzles until they stick.
 
 <sub>The player and the games in these pictures are made up.</sub>
 
-## What it does
+## What you can do
 
-- **Brings in your games.** Type your chess.com username (no password), or
-  paste any game as text (PGN).
-- **Rates every move**, from Brilliant to Blunder, with Stockfish, a very strong
-  chess program that is built into the app.
-- **Explains moves in plain words.** The coach tells you what a move does, what
-  it allows, and what was better. It follows fixed rules and only says what the
-  app has checked on the board.
-- **Lets you try your own ideas.** Move a piece in any game to see how
-  another move would have gone.
-- **Finds your weak spots.** Each connected chess.com account has its own profile
-  of the mistakes that keep coming back, such as leaving pieces unprotected.
-- **Sums up your Rapid, Blitz and Bullet games**: results, move quality and
-  accuracy. The accuracy is the app's own estimate and will differ from the
-  number on chess.com.
-- **Makes puzzles from your own mistakes**, and brings them back later so they
-  stick.
-- **Has more than 5,000 other puzzles** from Lichess, in 24 themes. They get
-  harder or easier to suit you.
-- **Plays against you.** The coach plays at a level from about 400 to 2000 and
-  comments on your moves as you go.
-- **Six piece sets** to choose from.
+| You want to... | Go to |
+|---|---|
+| [See your ratings and games](#connect-your-chesscom-account) | **Home**, **Connect chess.com** |
+| [Find out what went wrong in a game](#review-a-game) | **Home** or **Games**, tap a game |
+| [Try a different move](#try-your-own-moves) | Any open game, move a piece |
+| [Look at a game from somewhere else](#look-at-any-other-game) | **Home**, **Analyze a game!** |
+| [Practice your own mistakes](#practice-your-own-mistakes) | **Puzzles**, **Train now** |
+| [Practice a theme, such as forks](#practice-by-theme) | **Puzzles**, **Browse by theme** |
+| [Play a game against the coach](#play-against-the-coach) | **Home**, **Fight the coach** |
+| [See which mistakes keep coming back](#know-your-weak-spots) | **More**, **Your profile** |
+| [See if you are getting better](#follow-your-progress) | **Home**, tap **Rapid**, **Blitz** or **Bullet** |
 
 There is no sign-up, there are no ads, and nothing tracks you.
 
@@ -87,25 +77,147 @@ recent years are.
 uninstall the old version first: installing over it keeps your data. The app
 does not look for updates by itself.
 
-## Use it
+## How to use it
 
-1. On **Home**, type your chess.com username under **Connect chess.com**. The
-   app gets your games of the last two months and looks at the newest ones
-   in the background, a few at a time to spare your battery. To do more at once,
-   tap **Analyze more games** in your profile.
-2. Open a game from **Recent games** or the **Games** tab. Tap **Next mistake**
-   to jump to the moves that matter, and read what the coach says.
-3. Think you had something better? Move a piece on the board to try it. **To
-   game** takes you back.
-4. Go to **Puzzles** and tap **Train now** to practice on your own mistakes.
-5. Tap **Rapid**, **Blitz** or **Bullet** on Home to see how you are doing, or
-   **More**, then **Your profile**, for your weak spots.
+The bar at the bottom has four tabs: **Home**, **Games**, **Puzzles** and
+**More**.
 
-No chess.com account? Tap **Analyze a game!** and paste a game or load the
-sample. You can also play the coach and solve the themed puzzles. Pasted games
-and games against the coach do not count in your profile.
+### Connect your chess.com account
 
-You can change the pieces in **More**.
+1. On **Home**, type your chess.com username and tap **Connect**. The app never
+   asks for your password.
+2. Your Rapid, Blitz and Bullet ratings and your recent games appear on Home.
+   The **Games** tab has all your games of the last two months.
+
+While the app is open, it looks through your newest games in the background: a
+few at a time and at most 15 a day, to spare your battery. That fills your
+profile and your puzzles.
+
+You can also look up another player in **Games**. That is only for looking. It
+does not change your account or your profile.
+
+### Review a game
+
+1. Tap a game on **Home** or in **Games**. The first time, the phone needs a
+   little while to analyze it. After that it opens right away.
+2. Tap **Next mistake** to jump to the moves that matter, or use **Back** and
+   **Forward** to go through all of them.
+3. Read what the coach says about the move. Tap her message if there is more to
+   read.
+
+The board shows an arrow for the best move, and the bar shows who is ahead.
+Every move gets one of these ratings:
+
+| Rating | What it means |
+|---|---|
+| **Brilliant** | A sacrifice that works |
+| **Great** | A move that decided something, such as the only good one |
+| **Best** | The engine's own choice |
+| **Excellent**, **Good** | Nothing much was lost |
+| **Inaccuracy** | A small slip: 5% or more of your winning chances |
+| **Mistake** | 10% or more |
+| **Blunder** | 20% or more |
+| **Miss** | Your opponent went wrong and you did not use it |
+
+Tap **Options** to jump between misses, great moves or good moves instead of
+mistakes, to look at one side only, or to change the pieces.
+
+### Try your own moves
+
+1. In any open game, just move a piece.
+2. The app rates your move and answers it with the engine's best reply. Keep
+   playing to see where it leads.
+3. Tap **Play best** to see the engine's move, or **Replies on** to switch the
+   answers off and move both sides yourself.
+4. **To game** brings you back to where you were. The game itself never changes.
+
+### Look at any other game
+
+You do not need a chess.com account for this.
+
+1. On **Home**, tap **Analyze a game!**
+2. Paste the game as text (called PGN, which most chess sites and apps can copy
+   or export), or tap **Sample game**.
+3. Tap **Analyze**.
+
+Pasted games do not count in your profile.
+
+### Practice your own mistakes
+
+Serious mistakes and missed checkmates from your games become puzzles by
+themselves.
+
+1. Open **Puzzles** and tap **Train now**.
+2. Find the better move and play it on the board. Stuck? Tap **Hint**, or **Show
+   solution**.
+3. Afterwards, use the arrows under the board to go through the moves again, or
+   tap **Analyze** to try other ideas.
+
+A puzzle you solve comes back after a day, then after longer and longer breaks.
+One you miss comes back sooner.
+
+### Practice by theme
+
+There are more than 5,000 other puzzles, from Lichess, in 24 themes such as
+forks, pins, checkmates and endgames.
+
+1. In **Puzzles**, start with **Recommended for you**, which follows your weak
+   spots, or pick one under **Browse by theme**.
+2. Choose **For me**, **Easy**, **Medium** or **Hard**. **For me** gets harder or
+   easier as you go.
+3. You get 10 puzzles at a time, and can carry on for as long as you like.
+
+### Play against the coach
+
+1. On **Home**, tap **Fight the coach**.
+2. Pick your color and the coach's level, from about 400 to 2000. The level is
+   an estimate. It goes up when you win and down when you lose.
+3. Tap **Start game**. The coach comments on your moves and says why they were
+   good or bad.
+4. Made a mistake? Tap **Take back**. The arrows under the board show earlier
+   moves.
+5. At the end, tap **Review game** or **Play again**.
+
+There is no clock. A game you leave is not saved, and these games do not count
+in your profile.
+
+### Know your weak spots
+
+Open **More**, then **Your profile**. It shows:
+
+- **Top weak spots:** the kinds of mistakes you make most, such as leaving pieces
+  unprotected.
+- **By phase of the game:** whether they happen early, in the middle or at the
+  end.
+- **Recent trend:** whether you make fewer big mistakes than before.
+
+Tap **Analyze more games** to add up to 30 games at once. The profile keeps your
+newest 200 games. Each chess.com account you connect has its own profile.
+
+### Follow your progress
+
+On **Home**, tap **Rapid**, **Blitz** or **Bullet** to see:
+
+- **Results:** wins, draws and losses, also as White and as Black.
+- **Move quality:** how many good moves, mistakes and blunders you play.
+- **Accuracy:** a score from 0 to 100, and a graph of how it changes. This is the
+  app's own estimate, so it will differ from the number on chess.com.
+
+You can look at your last 20 games, the last 30 days, or all of them. Move
+quality and accuracy only count games the app has analyzed.
+
+### Change the look, account or storage
+
+In **More** you can pick one of six piece sets, change or disconnect your
+chess.com account, and clear saved analysis under **Storage**.
+
+### Good to know
+
+- Finding your games needs the internet. Puzzles, the coach and analyzing work
+  without it.
+- The coach follows fixed rules and only says what the app has checked on the
+  board. The engine on a phone does not look as deep as one on a big computer, so
+  now and then it can be wrong.
 
 ## Privacy
 
