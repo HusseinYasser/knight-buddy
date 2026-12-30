@@ -452,9 +452,8 @@ class ProfileCatchUp extends ChangeNotifier {
     _set(CatchUpStatus.cancelled);
   }
 
-  /// A different account was connected (or none), or the profile was reset: the
-  /// run in progress was for what was there before, so it ends, and the next
-  /// run starts from scratch.
+  /// A different account was connected (or none): the run in progress was for
+  /// the old one, so it ends, and the next run starts from scratch.
   void startOver() {
     _more = 0;
     _pending = 0;
@@ -466,6 +465,15 @@ class ProfileCatchUp extends ChangeNotifier {
     _lastEnd = null;
     _lastUser = null;
     if (_status != CatchUpStatus.idle) _set(CatchUpStatus.idle);
+  }
+
+  /// The user reset the profile: the run in progress ends, and the reset counts
+  /// as a run that just ended. Otherwise a glance at another app would be
+  /// enough to fill the profile again.
+  void profileReset() {
+    startOver();
+    _lastEnd = _clock();
+    _lastUser = username()?.toLowerCase();
   }
 
   void _set(CatchUpStatus s) {

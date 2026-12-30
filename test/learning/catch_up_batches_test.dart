@@ -133,6 +133,21 @@ void main() {
     hold.complete();
     await work(t);
     expect(store.games, isEmpty);
+
+    // A glance at another app does not bring them back either.
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(state);
+    }
+    await work(t);
+    expect(store.games, isEmpty);
+
     // The search that was cut off has a time limit; let it run out.
     await t.pump(const Duration(minutes: 2));
   });
