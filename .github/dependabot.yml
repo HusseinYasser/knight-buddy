@@ -1,0 +1,55 @@
+# Looks for new versions of what the app is built with, every Monday. Small
+# updates of one kind come together in one pull request, and a new major version
+# comes alone, because it can need changes in the code.
+#
+# Known vulnerabilities do not wait for Monday: Dependabot alerts and security
+# updates are turned on in the repo's settings.
+version: 2
+
+updates:
+  # Dart and Flutter packages (pubspec.yaml).
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+    # A bad or hijacked version is usually found in its first days.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    groups:
+      packages:
+        update-types: [minor, patch]
+    ignore:
+      # Our own copy, in packages/stockfish.
+      - dependency-name: stockfish
+
+  # The Android build: Gradle, its plugins and Kotlin.
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    groups:
+      android-build:
+        update-types: [minor, patch]
+
+  # The actions in .github/workflows. They are pinned to a commit, and Dependabot
+  # keeps the commit and the version next to it in step.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ['*']
