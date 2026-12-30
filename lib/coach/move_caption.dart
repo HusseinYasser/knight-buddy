@@ -134,6 +134,16 @@ class MoveCaptioner {
       if (special != null) return MoveCaption(special, CaptionTone.praise);
     }
 
+    MistakeReason? whyWorse() => MistakeReason.of(
+      fenBefore: r.fenBefore,
+      playedUci: r.playedUci,
+      bestLine: bestLine,
+      replyLine: replyLine,
+      cpBefore: scoreFor(r.scoreBefore, r.mover),
+      cpAfter: scoreFor(r.scoreAfter, r.mover),
+      you: you,
+    );
+
     switch (r.quality) {
       case MoveQuality.best:
       case MoveQuality.excellent:
@@ -161,6 +171,8 @@ class MoveCaptioner {
           facts,
           names,
           replyUci,
+          wins: whyWorse()?.wins,
+          bestLine: bestLine,
           wantHanging: false,
         ).take(1).toList();
         final tail = concrete.isNotEmpty
@@ -174,18 +186,19 @@ class MoveCaptioner {
         );
       case MoveQuality.mistake:
       case MoveQuality.blunder:
-        final reasons = _reasons(r, facts, names, replyUci, minCaptureValue: 3);
+        final reasons = _reasons(
+          r,
+          facts,
+          names,
+          replyUci,
+          wins: whyWorse()?.wins,
+          bestLine: bestLine,
+          replyLine: replyLine,
+          minCaptureValue: 3,
+        );
         final best = r.bestMoveSan;
         if (reasons.isEmpty) {
-          final why = MistakeReason.of(
-            fenBefore: r.fenBefore,
-            playedUci: r.playedUci,
-            bestLine: bestLine,
-            replyLine: replyLine,
-            cpBefore: scoreFor(r.scoreBefore, r.mover),
-            cpAfter: scoreFor(r.scoreAfter, r.mover),
-            you: you,
-          );
+          final why = whyWorse();
           final concrete = why != null && why.concrete;
           final better =
               (concrete ? why.better(you: you) : null) ??
@@ -266,6 +279,10 @@ class MoveCaptioner {
         '${fast == 1 ? 'move' : 'moves'}.';
   }
 
+  /// A shorter line than this stops before the answer to a capture, so it
+  /// cannot tell a trade from a win; then only the board is judged.
+  static const _enoughLine = 3;
+
   /// The concrete problems with the move played, most important first. Each is
   /// a full sentence and each is true by computation or by the engine's line.
   List<String> _reasons(
@@ -273,6 +290,9 @@ class MoveCaptioner {
     ChessFacts facts,
     _Names names,
     String? replyUci, {
+    LineOutcome? wins,
+    List<String> bestLine = const [],
+    List<String> replyLine = const [],
     bool wantHanging = true,
     int minCaptureValue = 1,
   }) {
@@ -324,7 +344,15 @@ class MoveCaptioner {
           final canTakeBack = next.legalMoves.values.any(
             (to) => to.has(reply.to),
           );
-          if (!canTakeBack || pieceValue(taken) > pieceValue(reply.piece)) {
+          // Played out, the opponent must really come out ahead: a queen for
+          // a queen is a trade, wherever the second one is taken.
+          final ahead =
+              replyLine.length < _enoughLine ||
+              winsBy(after, replyLine, after.turn) != null;
+          // Then the piece it takes is no news either (see 4).
+          if (!ahead) replySquare = reply.to;
+          if (ahead &&
+              (!canTakeBack || pieceValue(taken) > pieceValue(reply.piece))) {
             replySquare = reply.to;
             out.add(
               names.opponentIsYou
@@ -366,6 +394,16 @@ class MoveCaptioner {
         if (t.square != best.to) continue;
         // A lone pawn can't explain a mistake or a blunder.
         if (pieceValue(t.role) < minCaptureValue) break;
+        // Played out, it must really win that much: not when it is a trade,
+        // or when the move played took as much.
+        final worth =
+            pieceValue(t.role) - (t.defended ? pieceValue(best.piece) : 0);
+        final took = facts.played.captured;
+        if (took != null && pieceValue(took) >= pieceValue(t.role)) break;
+        if (bestLine.length >= _enoughLine &&
+            (wins == null || wins.net < worth)) {
+          break;
+        }
         out.add(
           t.defended
               ? '$bestSan would have won a ${t.role.name} with a '

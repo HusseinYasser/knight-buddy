@@ -219,7 +219,7 @@ class _GameViewerState extends State<GameViewer> {
     );
   }
 
-  /// A brief note (it floats over the footer and leaves, so the board never
+  /// A brief note (it floats above the buttons and leaves, so the board never
   /// moves) saying why this game is not counted in the profile.
   void _noteNotRecorded(String why) {
     if (!mounted) return;
@@ -227,6 +227,13 @@ class _GameViewerState extends State<GameViewer> {
       SnackBar(
         key: const Key('not-in-profile'),
         duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(
+          Space.lg,
+          0,
+          Space.lg,
+          _toolbarHeight + _footerLift + Space.sm,
+        ),
         content: Text(why),
       ),
     );
@@ -529,23 +536,28 @@ class _GameViewerState extends State<GameViewer> {
 
                         if (landscape) {
                           // Board on the left at full height, everything else beside it.
+                          // (A low screen gets a small board, never a cut-off one.)
+                          // The phone's own bar stays clear, as below the buttons.
+                          final bar = MediaQuery.paddingOf(context).bottom;
                           final boardSize = math.max(
-                            200.0,
+                            100.0,
                             math.min(
-                              constraints.maxHeight - 2 * _cardHeight,
+                              constraints.maxHeight - bar - 2 * _cardHeight,
                               constraints.maxWidth * 0.55,
                             ),
                           );
                           return Row(
                             children: [
                               SizedBox(
-                                width: boardSize,
+                                // Room for a name beside a small board.
+                                width: math.max(200, boardSize),
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     topCard,
                                     board(boardSize),
                                     bottomCard,
+                                    SizedBox(height: bar),
                                   ],
                                 ),
                               ),
@@ -690,6 +702,7 @@ class _GameViewerState extends State<GameViewer> {
                         total: flagged.length,
                         position: flagged.where((i) => i <= _index).length,
                         analyzing: analysis.status == AnalysisStatus.running,
+                        failed: analysis.status == AnalysisStatus.failed,
                       ),
                       onPressed: takeaway
                           ? () => _openTakeaway(analysis)

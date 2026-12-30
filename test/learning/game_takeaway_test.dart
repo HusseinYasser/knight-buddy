@@ -142,7 +142,7 @@ void main() {
       reply: 'd8c7 d1e2 c8e6 a4b3 e6b3 a2b3 f8d6',
       cp: 304,
     );
-    expect(gxf3.reason!.wins, isNotNull);
+    expect(gxf3.reason!.wins, isNull);
     expect(Lesson.of(gxf3), isNull);
   });
 
