@@ -14,6 +14,7 @@ updates:
       packages:
         update-types: [minor, patch]
     ignore:
+      # We use our own modified copy, in packages/stockfish.
       - dependency-name: stockfish
 
   - package-ecosystem: gradle
