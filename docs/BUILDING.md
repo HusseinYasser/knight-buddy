@@ -49,9 +49,6 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
   nearly all phones of recent years, **armeabi-v7a** for old ones and **x86_64**
   for emulators.
 - `-r` updates the app and keeps its data.
-- Stay with these files once you use them. Android refuses to go back to the
-  single big file (`flutter build apk --release`), because the split files have a
-  higher version number.
 - An app you built is signed with your own key. It cannot update one from the
   Releases page, or the other way round. Android then asks you to uninstall
   first, which deletes the app's data.
@@ -100,6 +97,24 @@ The pictures show made-up players and games, listed in
 `engine_answers.json.gz` next to it. If you change a game or a move in a picture,
 the test asks the `stockfish` program on your computer and saves the new answers.
 That takes a fraction of a second for each new position.
+
+## 7. Make a release (maintainer)
+
+The release is built and signed on the maintainer's computer. The key is never on
+GitHub, and never in this folder.
+
+1. In a pull request, raise the version in `pubspec.yaml` and write
+   `docs/releases/v<version>.md`. The number after the `+` must go up every time,
+   or phones refuse the update.
+2. After the merge, on the newest `main`, run `tool/release.sh`. It stops unless
+   the checks passed on that commit. It builds the app, asks for the key's
+   password, checks the signed file and uploads it as a **draft**.
+3. Install the file from `build/release/` on a phone, over the version before, and
+   try it. Then publish the draft on GitHub. Publishing also makes the tag, which
+   marks the exact source of the release.
+
+`docs/release-certificate.txt` holds the fingerprint of the signing certificate.
+The script refuses to release anything signed with another key.
 
 ## When something goes wrong
 
