@@ -126,6 +126,12 @@ List<SanToken> tokenizeSan(String text, {bool alsoPlainMoves = false}) {
   return out;
 }
 
+// Where the coach's sentences name the answer to a move: "After h3, Nxe4 wins",
+// "This allows Nxe4", "This lets you play Nxe4".
+final _answer = RegExp(
+  r'(?:\bAfter \S+, |\ballows |\blets (?:\S+ ){1,2}play )(?=[KQRBNa-h])',
+);
+
 /// Whether [text] has a move that gets a piece icon.
 bool hasSanIcons(String text) => tokenizeSan(text).any((t) => t.hasIcon);
 
@@ -133,7 +139,8 @@ bool hasSanIcons(String text) => tokenizeSan(text).any((t) => t.hasIcon);
 /// `Kf1`, and the piece in `e8=Q`) shows the piece as an icon instead of the
 /// letter: [knight icon]d3. Pawn moves and castling stay plain text.
 ///
-/// [mover] is the side whose pieces the icons show (white when unknown). Use
+/// [mover] is the side whose pieces the icons show (white when unknown), but
+/// for a move the sentence names as the answer ("After h3, Nxe4 wins ..."). Use
 /// [SanText.alternating] for a line that has both sides' moves in turn.
 ///
 /// With no move in [text] this is exactly a [Text], so it can be dropped in
@@ -266,12 +273,20 @@ class SanText extends StatelessWidget {
 
     final spans = <InlineSpan>[];
     var side = mover;
+    final answers = alternate
+        ? const <int>{}
+        : {for (final m in _answer.allMatches(text)) m.end};
+    var end = 0;
     for (final t in tokens) {
+      final start = end;
+      end += t.promotion == null
+          ? t.text.length
+          : t.text.length + 1 + t.rest.length;
       if (!t.isMove) {
         spans.add(TextSpan(text: t.text));
         continue;
       }
-      final now = side;
+      final now = answers.contains(start) ? mover.opposite : side;
       if (alternate) side = side == Side.white ? Side.black : Side.white;
       if (!t.hasIcon) {
         spans.add(TextSpan(text: t.text));

@@ -337,11 +337,19 @@ void main() {
       await full.start();
       await Future<void>.delayed(Duration.zero);
       full.dispose();
-      await seedOld(2);
+      await seedOld(5);
 
-      final c = catchUp(games: 2, cache: cache);
+      // All at once, whatever is left of today's limit.
+      final c = catchUp(
+        games: 5,
+        batchSize: 2,
+        cache: cache,
+        budget: BackgroundBudget(perDay: 0, batteryOk: () async => true),
+      );
       await c.start();
-      expect((c.status, c.done), (CatchUpStatus.done, 2));
+      expect((c.status, c.total), (CatchUpStatus.done, 0));
+      expect(store.games.where((g) => g.needsReanalysis), isEmpty);
+      expect(store.games, hasLength(5));
       expect(tally.started, 0);
       now = now.add(const Duration(hours: 1));
       await c.start();

@@ -414,7 +414,7 @@ void main() {
       );
     });
 
-    test('with no concrete reason it admits it and does not invent one', () {
+    test('with no concrete reason it says how the game changed', () {
       final c = caption(
         request(
           fen: start,
@@ -426,7 +426,12 @@ void main() {
           bestSan: 'e4',
         ),
       )!;
-      expect(c.text, 'The engine prefers e4 here.');
+      expect(
+        c.text,
+        'Your opponent was winning, and after a3 the game is about equal. '
+        'A better move was e4.',
+      );
+      expect(c.vague, isTrue);
     });
 
     test(

@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 
 import '../analysis/move_review.dart';
+import '../learning/game_profile.dart' show FlaggedMove;
 import '../learning/mistake_tag.dart';
 
 /// Where a puzzle comes from.
@@ -38,6 +39,7 @@ class Puzzle {
     this.quality,
     this.isMiss = false,
     this.playedAt,
+    this.mistake,
   });
 
   /// Stable across launches, so progress can be kept against it.
@@ -81,6 +83,9 @@ class Puzzle {
 
   /// When that game was played (milliseconds since the epoch).
   final int? playedAt;
+
+  /// The move this puzzle was made from, to explain it afterwards.
+  final FlaggedMove? mistake;
 
   /// The side the user plays in the puzzle.
   Side get side {
@@ -127,6 +132,7 @@ class Puzzle {
     quality: quality,
     isMiss: isMiss,
     playedAt: playedAt,
+    mistake: mistake,
   );
 
   @override

@@ -63,6 +63,10 @@ int _bestCapture(Position pos) {
   return best;
 }
 
+/// The most the side to move in [pos] can win by taking something now: zero
+/// when nothing hangs.
+int bestCaptureGain(Position pos) => _bestCapture(pos);
+
 /// The points [move] wins on the spot: what it takes, less what it loses to
 /// the captures that follow on that square. Zero for a move that takes
 /// nothing.

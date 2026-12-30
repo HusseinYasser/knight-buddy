@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../analysis/move_review.dart' show sanForUci;
+import '../coach/mistake_reason.dart';
 import '../coach/move_caption.dart';
 import '../coach/san_line.dart';
 import '../data/app_session.dart';
@@ -72,9 +73,12 @@ class PuzzleSolverScreen extends StatefulWidget {
 class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
   static const _headerHeight = 52.0;
   static const _promptHeight = 30.0;
-  static const _contextHeight = 26.0;
+  static const _contextHeight = 24.0;
   static const _buttonsHeight = 52.0;
   static const _stepsHeight = 44.0;
+
+  /// The coach's box: a title and three lines.
+  static const _saysHeight = 81.0;
 
   PuzzleJudge? _judge;
   late final ChessboardController _controller;
@@ -280,7 +284,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
             instead: wanted == null ? null : before.makeSan(wanted).$2,
           );
         } else {
-          _wrong();
+          _wrong(move);
         }
     }
   }
@@ -298,7 +302,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     });
   }
 
-  void _wrong() {
+  void _wrong(Move move) {
     HapticFeedback.heavyImpact();
     _run.wrongMoves++;
     _wrongInARow++;
@@ -308,11 +312,13 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
       _lineOfMoves = false;
       _mood = CoachMood.worried;
       _title = 'Not that one';
-      _message = switch (_wrongInARow) {
-        1 => 'Look again.',
-        2 => 'Still not it. A hint can point you the right way.',
-        _ => 'You can also see the solution and try the next one.',
-      };
+      _message =
+          _sameAsInGame(move) ??
+          switch (_wrongInARow) {
+            1 => 'Look again.',
+            2 => 'Still not it. A hint can point you the right way.',
+            _ => 'You can also see the solution and try the next one.',
+          };
     });
   }
 
@@ -329,7 +335,14 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     final best = sanForUci(puzzle.fen, puzzle.solution.first) ?? '';
     final String text;
     if (instead != null) {
-      text = 'That works too. The engine\'s pick was $instead.';
+      final reason = _reason;
+      text = reason != null && reason.concrete
+          ? [
+              'That works too.',
+              reason.problem(you: puzzle.side),
+              if (reason.wins != null) ?reason.better(you: puzzle.side),
+            ].join(' ')
+          : 'That works too. The engine\'s pick was $instead.';
     } else {
       text = _why(puzzle, best);
     }
@@ -341,6 +354,41 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
       _title = clean ? 'Solved!' : 'Solved';
       _message = text;
     });
+    if (instead == null) unawaited(_playFollowUp());
+  }
+
+  /// Why the move played in the game was a mistake (own puzzles).
+  MistakeReason? get _reason => _puzzle.mistake?.reason;
+
+  /// The move from the game, tried again: what is wrong with it.
+  String? _sameAsInGame(Move move) {
+    if (move.uci != _puzzle.playedUci) return null;
+    final reason = _reason;
+    if (reason == null || (reason.loses == null && reason.matedIn == null)) {
+      return 'That is what you played in the game. Look for something better.';
+    }
+    return 'You played that in the game. '
+        '${reason.problem(you: _puzzle.side)}';
+  }
+
+  /// Plays the next moves of the engine's line, when the point of the solution
+  /// only shows a few moves later. They can be stepped through afterwards.
+  Future<void> _playFollowUp() async {
+    if (_puzzle.mateIn != null) return;
+    final moves = _reason?.followUp ?? const <String>[];
+    if (moves.isEmpty) return;
+    final run = _run;
+    setState(() => _showing = true);
+    for (final uci in moves) {
+      await _pause(900);
+      if (!mounted || !identical(run, _run)) return;
+      final move = parseUciMove(run.position, uci);
+      if (move == null) break;
+      run.follow(move);
+      _show(run.position, last: move, interactive: false);
+      setState(() {});
+    }
+    setState(() => _showing = false);
   }
 
   String _why(Puzzle puzzle, String san) {
@@ -350,6 +398,20 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
           ? '$san is checkmate.'
           : '$san starts a forced checkmate in $mate.';
     }
+    final reason = _reason;
+    if (reason != null && reason.concrete) {
+      return [
+        reason.problem(you: puzzle.side),
+        ?reason.better(you: puzzle.side),
+      ].join(' ');
+    }
+    // A library puzzle ends when its point is made.
+    final wins = winsBy(
+      Chess.fromSetup(Setup.parseFen(puzzle.fen)),
+      puzzle.solution,
+      puzzle.side,
+    );
+    if (wins != null) return '$san wins ${wins.what(atOnce: wins.plies == 1)}.';
     final said = MoveCaptioner(you: puzzle.side)
         .purposeOnly(
           fenBefore: puzzle.fen,
@@ -357,7 +419,9 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
           mover: puzzle.side,
         )
         ?.text;
-    return said == null ? '$san was the engine\'s choice here.' : '$san: $said';
+    if (said != null) return '$san: $said';
+    return reason?.standing(you: puzzle.side) ??
+        '$san was the strongest move here.';
   }
 
   void _record({required bool solved, required bool clean}) {
@@ -425,7 +489,17 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
       run.follow(move);
       _show(run.position, last: move, interactive: false);
     }
-    setState(() => _showing = false);
+    setState(() {
+      _showing = false;
+      if (puzzle.mateIn == null) {
+        _lineOfMoves = false;
+        _message = _why(
+          puzzle,
+          sanForUci(puzzle.fen, puzzle.solution.first) ?? '',
+        );
+      }
+    });
+    await _playFollowUp();
   }
 
   void _next() {
@@ -624,7 +698,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                   _headerHeight +
                   _promptHeight +
                   _contextHeight +
-                  CoachSays.height +
+                  _saysHeight +
                   (wide ? 0 : _stepsHeight) +
                   _buttonsHeight +
                   Space.sm * 3 +
@@ -719,6 +793,8 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                           mood: about == null ? _mood : CoachMood.normal,
                           mover: about?.mover ?? _puzzle.side,
                           movesInTurn: about == null && _lineOfMoves,
+                          boxHeight: _saysHeight,
+                          maxLines: 4,
                         ),
                       ),
                     ),

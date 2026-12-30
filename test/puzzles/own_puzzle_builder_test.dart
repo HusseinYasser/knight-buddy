@@ -32,7 +32,9 @@ FlaggedMove flagged({
   int? mateIn = 1,
   Side color = Side.white,
   int ply = 21,
+  bool? explained,
 }) => FlaggedMove(
+  explained: explained,
   gameId: 'game-1',
   ply: ply,
   fenBefore: fen,
@@ -193,6 +195,26 @@ void main() {
 
   group('rejected', () {
     PuzzleVerdict verdict(FlaggedMove m) => judgeMistake(m);
+
+    test('a move that nothing on the board explains', () {
+      FlaggedMove quiet({bool? explained}) => flagged(
+        fen: _quiet,
+        played: 'e1f1',
+        best: 'a1a7',
+        pv: const ['a1a7'],
+        tags: const [MistakeTag.other],
+        evalBefore: 400,
+        loss: 400,
+        mateIn: null,
+        explained: explained,
+      );
+      expect(verdict(quiet(explained: false)), PuzzleVerdict.unexplained);
+      expect(verdict(quiet(explained: true)), PuzzleVerdict.accepted);
+      // Records from before there were reasons keep their puzzles.
+      expect(verdict(quiet()), PuzzleVerdict.accepted);
+      // A short missed mate explains itself.
+      expect(verdict(flagged(explained: false)), PuzzleVerdict.accepted);
+    });
 
     test('an inaccuracy is not a puzzle', () {
       expect(

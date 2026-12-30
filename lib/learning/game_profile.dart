@@ -8,6 +8,7 @@ import '../models/chesscom_game.dart' show GameOutcome;
 import '../models/parsed_game.dart';
 import 'accuracy.dart';
 import 'game_index.dart';
+import '../coach/mistake_reason.dart';
 import 'mistake_tag.dart';
 
 /// One move of the user's that the engine flagged (inaccuracy or worse, or a
@@ -29,6 +30,8 @@ class FlaggedMove {
     required this.timestamp,
     this.bestUci,
     this.pv = const [],
+    this.replyPv = const [],
+    this.explained,
     this.evalBeforeCp,
     this.mateIn,
   });
@@ -45,6 +48,10 @@ class FlaggedMove {
   /// [maxPv] half-moves). Empty for records saved before puzzles existed.
   final List<String> pv;
 
+  /// The engine's line after the move that was played, starting with the
+  /// opponent's reply (at most [maxPv] half-moves).
+  final List<String> replyPv;
+
   /// How the position stood before the move with best play, in centipawns
   /// from the user's side (clamped to +-1000, mates count as 1000). Null for
   /// records saved before puzzles existed.
@@ -52,6 +59,26 @@ class FlaggedMove {
 
   /// When the user had a forced mate before the move: in how many moves.
   final int? mateIn;
+
+  /// Whether [reason] can point at something: worked out once, when the game
+  /// is recorded. Null for records from before there were reasons.
+  final bool? explained;
+
+  /// Why the move was a mistake, in words. Null when it cannot be told: the
+  /// record has no reply to the move, or is damaged.
+  MistakeReason? get reason {
+    final best = bestUci;
+    if (replyPv.isEmpty && pv.isEmpty) return null;
+    return MistakeReason.of(
+      fenBefore: fenBefore,
+      playedUci: playedUci,
+      bestLine: pv.isNotEmpty ? pv : [?best],
+      replyLine: replyPv,
+      cpBefore: evalBeforeCp,
+      cpAfter: evalBeforeCp == null ? null : evalBeforeCp! - evalLossCp,
+      you: color,
+    );
+  }
 
   /// Longest engine line that is kept.
   static const maxPv = 7;
@@ -80,6 +107,28 @@ class FlaggedMove {
       quality == MoveQuality.mistake ||
       quality == MoveQuality.blunder;
 
+  /// The same move, with [explained] worked out.
+  FlaggedMove withReason() => FlaggedMove(
+    gameId: gameId,
+    ply: ply,
+    fenBefore: fenBefore,
+    playedUci: playedUci,
+    evalLossCp: evalLossCp,
+    winLoss: winLoss,
+    quality: quality,
+    isMiss: isMiss,
+    tags: tags,
+    phase: phase,
+    color: color,
+    timestamp: timestamp,
+    bestUci: bestUci,
+    pv: pv,
+    replyPv: replyPv,
+    explained: reason?.concrete ?? false,
+    evalBeforeCp: evalBeforeCp,
+    mateIn: mateIn,
+  );
+
   Map<String, Object?> toJson() => {
     'g': gameId,
     'p': ply,
@@ -87,6 +136,8 @@ class FlaggedMove {
     'u': playedUci,
     'b': bestUci,
     if (pv.isNotEmpty) 'v': pv,
+    if (replyPv.isNotEmpty) 'rv': replyPv,
+    if (explained != null) 'y': explained,
     if (evalBeforeCp != null) 'e': evalBeforeCp,
     if (mateIn != null) 'm': mateIn,
     'l': evalLossCp,
@@ -114,6 +165,10 @@ class FlaggedMove {
         pv: [
           for (final m in (json['v'] as List? ?? const []).cast<String>()) m,
         ],
+        replyPv: [
+          for (final m in (json['rv'] as List? ?? const []).cast<String>()) m,
+        ],
+        explained: json['y'] as bool?,
         evalBeforeCp: json['e'] as int?,
         mateIn: json['m'] as int?,
         evalLossCp: json['l'] as int,
@@ -274,8 +329,9 @@ class GameProfile {
   /// are told apart (and left out of the counts and the accuracy), 4: moves
   /// rated with the corrected limits (see `ReviewThresholds`; the old ones
   /// were twice as lenient), and excellent moves told apart, 5: "best" only
-  /// for the engine's own move, and great and brilliant moves told apart.
-  static const currentSchema = 5;
+  /// for the engine's own move, and great and brilliant moves told apart, 6:
+  /// with the engine's reply to each mistake, so it can be explained.
+  static const currentSchema = 6;
 
   /// The schema this record was made with. A record made by the current code
   /// is final, even for a game with no move to judge.
@@ -524,31 +580,29 @@ GameProfile buildGameProfile({
         ? const <String>[]
         : before.lines.first.pv;
     final (cpBefore, _) = scoreForSide(before.score, mover);
+    final move = FlaggedMove(
+      gameId: gameId,
+      ply: ply,
+      fenBefore: context.fenBefore,
+      playedUci: context.playedUci,
+      bestUci: bestUci,
+      pv: bestUci != null && line.isNotEmpty && line.first == bestUci
+          ? line.take(FlaggedMove.maxPv).toList()
+          : const [],
+      replyPv: [...?evals[ply]?.lines.firstOrNull?.pv.take(FlaggedMove.maxPv)],
+      evalBeforeCp: cpBefore,
+      mateIn: mateBefore,
+      evalLossCp: centipawnLoss(context.scoreBefore, context.scoreAfter, mover),
+      winLoss: review.winLoss,
+      quality: review.quality,
+      isMiss: review.isMiss,
+      tags: tags.isEmpty ? const [MistakeTag.other] : tags,
+      phase: gamePhaseOfFen(context.fenBefore, ply),
+      color: user,
+      timestamp: playedAt,
+    );
     (missedMate ? missedMates : flagged).add(
-      FlaggedMove(
-        gameId: gameId,
-        ply: ply,
-        fenBefore: context.fenBefore,
-        playedUci: context.playedUci,
-        bestUci: bestUci,
-        pv: bestUci != null && line.isNotEmpty && line.first == bestUci
-            ? line.take(FlaggedMove.maxPv).toList()
-            : const [],
-        evalBeforeCp: cpBefore,
-        mateIn: mateBefore,
-        evalLossCp: centipawnLoss(
-          context.scoreBefore,
-          context.scoreAfter,
-          mover,
-        ),
-        winLoss: review.winLoss,
-        quality: review.quality,
-        isMiss: review.isMiss,
-        tags: tags.isEmpty ? const [MistakeTag.other] : tags,
-        phase: gamePhaseOfFen(context.fenBefore, ply),
-        color: user,
-        timestamp: playedAt,
-      ),
+      move.serious ? move.withReason() : move,
     );
   }
 

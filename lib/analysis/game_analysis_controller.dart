@@ -211,3 +211,26 @@ class GameAnalysisController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// The saved analysis of [game], when it is complete and needs no engine any
+/// more (its second looks are in it too); null otherwise.
+Future<List<PositionEval?>?> settledAnalysis(
+  AnalysisCache? cache,
+  ParsedGame game,
+  int depth,
+) async {
+  final List<PositionEval?>? evals;
+  try {
+    evals = await cache?.load(game, depth);
+  } on Object {
+    return null;
+  }
+  if (evals == null || evals.length != game.plies.length + 1) return null;
+  for (var i = 1; i < evals.length; i++) {
+    final r = reviewMove(ply: i, game: game, evals: evals);
+    if (r != null && needsSecondLook(review: r, game: game, evals: evals)) {
+      return null;
+    }
+  }
+  return evals;
+}
