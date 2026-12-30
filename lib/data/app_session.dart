@@ -180,12 +180,17 @@ class AppSession extends ChangeNotifier {
   Future<void> setUsername(String? name) async {
     final clean = (name == null || name.trim().isEmpty) ? null : name.trim();
     if (clean == _username) return;
+    // The old account's last game is not the next one's to continue. A pasted
+    // game belongs to no account and stays.
+    final forgetGame = _username != null && (_lastGame?.online ?? false);
+    if (forgetGame) _lastGame = null;
     _username = clean;
     // Another account has another rating; Home reads it again.
     _rapid = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_rapidKey);
+      if (forgetGame) await prefs.remove(_gameKey);
       if (clean == null) {
         await prefs.remove(_userKey);
       } else {

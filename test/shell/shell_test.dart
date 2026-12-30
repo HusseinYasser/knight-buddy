@@ -92,6 +92,23 @@ void main() {
       expect(find.text('vs bob (494)'), findsOneWidget);
     });
 
+    testWidgets('disconnecting clears the Games tab', (tester) async {
+      phone(tester, const Size(390, 1100));
+      final session = testSession(user: 'alice');
+      await tester.pumpWidget(testApp(session));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('nav-games')));
+      await tester.pumpAndSettle();
+      final name = find.byKey(const Key('username-input'));
+      expect(tester.widget<TextField>(name).controller!.text, 'alice');
+      expect(find.textContaining('bob'), findsWidgets);
+
+      await session.setUsername(null);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(name).controller!.text, isEmpty);
+      expect(find.textContaining('bob'), findsNothing);
+    });
+
     testWidgets('the phone\'s clock is dark on the light page', (tester) async {
       await tester.pumpWidget(testApp(testSession()));
       await tester.pumpAndSettle();
@@ -266,6 +283,33 @@ void main() {
       expect(b.lastGame?.white, 'alice');
       expect(b.lastGame?.online, isTrue);
       expect(b.lastGame?.bottomIsWhite, isTrue);
+    });
+
+    test('disconnecting forgets the last chess.com game, not a pasted '
+        'one', () async {
+      SavedGame saved({required bool online}) => SavedGame(
+        white: 'alice',
+        black: 'bob',
+        result: '1-0',
+        pgn: '1. e4 e5',
+        bottomIsWhite: true,
+        savedAt: DateTime(2026, 12, 1),
+        online: online,
+      );
+      for (final online in [true, false]) {
+        SharedPreferences.setMockInitialValues({});
+        AppSession session() =>
+            AppSession(client: ChessComClient(httpClient: fakeChessCom()));
+        final a = session();
+        await a.load();
+        await a.setUsername('alice');
+        await a.recordGame(saved(online: online));
+        await a.setUsername(null);
+        expect(a.lastGame == null, online);
+        final b = session();
+        await b.load();
+        expect(b.lastGame == null, online);
+      }
     });
 
     test('a corrupt saved game is ignored, not fatal', () async {

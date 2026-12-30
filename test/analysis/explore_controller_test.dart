@@ -177,7 +177,9 @@ void main() {
     await pumpEventQueue();
     expect(c.engineError, 'Engine not available');
     expect(c.line, hasLength(1)); // no reply without an engine
+    expect(c.replyPending, isFalse); // so the board is not locked
     expect(c.play(san(c, 'Nf6')), isTrue);
+    expect(c.replyPending, isFalse);
   });
 
   test('an illegal move is refused', () {

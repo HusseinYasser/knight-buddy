@@ -522,7 +522,7 @@ void main() {
 
       // The user connects someone else: the profile store follows.
       await store.switchTo('alice');
-      c.accountChanged();
+      c.startOver();
       await run;
 
       expect(c.status, CatchUpStatus.idle);

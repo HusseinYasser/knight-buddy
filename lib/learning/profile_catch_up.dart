@@ -47,7 +47,7 @@ class _Job {
 ///   in the viewer takes the engine from it (the game it was on is redone
 ///   afterwards, never half counted);
 /// * [pause] and [resume] follow the app going to the background and back;
-/// * [accountChanged] ends a run that belongs to the account that was
+/// * [startOver] ends a run that belongs to the account that was
 ///   connected, so one account's games never land in another's profile.
 class ProfileCatchUp extends ChangeNotifier {
   ProfileCatchUp({
@@ -454,7 +454,7 @@ class ProfileCatchUp extends ChangeNotifier {
 
   /// A different account was connected (or none): the run in progress was for
   /// the old one, so it ends, and the next run starts from scratch.
-  void accountChanged() {
+  void startOver() {
     _more = 0;
     _pending = 0;
     _asked = false;
@@ -465,6 +465,15 @@ class ProfileCatchUp extends ChangeNotifier {
     _lastEnd = null;
     _lastUser = null;
     if (_status != CatchUpStatus.idle) _set(CatchUpStatus.idle);
+  }
+
+  /// The user reset the profile: the run in progress ends, and the reset counts
+  /// as a run that just ended. Otherwise a glance at another app would be
+  /// enough to fill the profile again.
+  void profileReset() {
+    startOver();
+    _lastEnd = _clock();
+    _lastUser = username()?.toLowerCase();
   }
 
   void _set(CatchUpStatus s) {

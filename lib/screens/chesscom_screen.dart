@@ -62,6 +62,16 @@ class _ChessComScreenState extends State<ChessComScreen> {
   void didUpdateWidget(ChessComScreen old) {
     super.didUpdateWidget(old);
     final name = widget.initialUsername;
+    if ((name ?? '').isEmpty && (old.initialUsername ?? '').isNotEmpty) {
+      // Disconnected: nothing of the old account stays on the screen.
+      _request++;
+      _username.clear();
+      _loadedFor = '';
+      _loading = false;
+      _error = null;
+      _games = null;
+      return;
+    }
     if (name != null &&
         name.isNotEmpty &&
         name != old.initialUsername &&

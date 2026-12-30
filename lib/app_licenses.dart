@@ -27,6 +27,18 @@ const _entries = <(String, String, String?)>[
     'LICENSE',
   ),
   (
+    'Accuracy calculation (Lichess)',
+    'Copyright (C) the Lichess authors and the Knight Buddy authors\n\n'
+        'How the accuracy of a game is worked out follows the code of the '
+        'Lichess server (AccuracyPercent.scala in '
+        'https://github.com/lichess-org/lila), changed by us: opening moves '
+        'are left out, and imperfect moves get no extra point. That one file, '
+        'lib/learning/accuracy.dart, is under the GNU Affero General Public '
+        'License, version 3 or later.\n\n'
+        'Source code: $sourceCodeUrl',
+    'assets/licenses/AGPL-3.0.txt',
+  ),
+  (
     'Stockfish (chess engine)',
     'Copyright (C) 2004-2026 The Stockfish developers\n\n'
         'Stockfish 18, https://stockfishchess.org, under the GNU General '

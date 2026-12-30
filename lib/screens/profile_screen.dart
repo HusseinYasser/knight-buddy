@@ -56,7 +56,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
-    if (ok == true) await session.profile.clear();
+    if (ok != true || !mounted) return;
+    // A background run would add the games it is on to the empty profile.
+    CatchUpScope.maybeOf(context)?.profileReset();
+    await session.profile.clear();
   }
 
   @override

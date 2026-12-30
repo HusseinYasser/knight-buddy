@@ -23,6 +23,9 @@ void main() {
     final byName = {for (final e in found) e.packages.single: _text(e)};
     expect(byName['Knight Buddy'], contains('TERMS AND CONDITIONS'));
     expect(byName['Knight Buddy'], contains(sourceCodeUrl));
+    final accuracy = byName['Accuracy calculation (Lichess)'];
+    expect(accuracy, contains('GNU AFFERO GENERAL PUBLIC LICENSE'));
+    expect(accuracy, contains('END OF TERMS AND CONDITIONS'));
     expect(byName['Nunito (font)'], contains('SIL OPEN FONT LICENSE'));
     expect(byName['Comic Letters (font)'], contains('SIL OPEN FONT LICENSE'));
     expect(byName['Comic Digits (font)'], contains('Apache License'));

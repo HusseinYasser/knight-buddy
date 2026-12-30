@@ -24,10 +24,6 @@ Lichess or the Stockfish team.
 | chessground (the board) | Lichess | 11.1.2, [source](https://github.com/lichess-org/flutter-chessground) | GPL-3.0 (no "or later") | OK |
 | dartchess (the chess rules) | Lichess | 0.15.0, [source](https://github.com/lichess-org/dartchess) | GPL-3.0 (no "or later") | OK |
 
-`packages/stockfish/ios/stockfish.podspec` still says "MIT", as the original
-does. That is out of date: the package moved to the GPL in version 1.3.0 (see its
-changelog).
-
 ## Piece sets
 
 All six come with chessground, as pictures made from the sets on lichess.org.
@@ -80,7 +76,8 @@ by `tool/brand/knight.py`.
   [AccuracyPercent.scala](https://github.com/lichess-org/lila/blob/master/modules/analyse/src/main/AccuracyPercent.scala),
   and `test/audit/accuracy_lichess_test.dart` writes that calculation out again.
   That code is under the AGPL-3.0 or later, so we treat these two files as under
-  the AGPL-3.0 too, and they say so at the top. Section 13 of the GPL allows
+  the AGPL-3.0 too, and they say so at the top. The full text is in
+  [AGPL-3.0.txt](assets/licenses/AGPL-3.0.txt) and on the app's licence page. Section 13 of the GPL allows
   combining the two. Our result differs a little: opening moves do not count, and
   we do not add the extra point Lichess gives to imperfect moves.
 - **Winning chances** (`lib/engine/score.dart`): the published formula only.

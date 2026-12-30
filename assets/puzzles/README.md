@@ -1,6 +1,6 @@
 # Puzzle pack
 
-`pack_v2.csv` is a small selection of the **Lichess puzzle database**.
+`pack_v3.csv` is a small selection of the **Lichess puzzle database**.
 
 - **Source:** https://database.lichess.org/ (section "Puzzles",
   `lichess_db_puzzle.csv.zst`, last updated 2026-12-02 on the page).
@@ -10,14 +10,14 @@
   publication, anything you like. You can download, modify and redistribute
   them, without asking for permission."* (re-read on 2026-12-19). CC0 asks for
   no attribution; the app credits Lichess anyway (More, About).
-- **What was selected:** 3,527 puzzles. Only well-liked puzzles (popularity 90
+- **What was selected:** 5,126 puzzles. Only well-liked puzzles (popularity 90
   or more, or 80 or more below rating 900, where the database is thin; 500 or
-  more plays; settled rating), rated 500 to 2000, with at most four moves for
+  more plays; settled rating), rated 503 to 2399, with at most four moves for
   the player, in 24 themes the app has plain names for.
 - **Mates are kept apart.** The database tags many puzzles for another theme
   (a hanging piece, a fork...) that also end in checkmate, and at low ratings
   most of those are "find the mate". In v1, 41% of the hanging-piece puzzles
-  were like that and only 3 of 44 in the 500-800 range were not. In v2 every
+  were like that and only 3 of 44 in the 500-800 range were not. Since v2, every
   theme that is not about mates is filled only from puzzles with no mate tag at
   all (`mate`, `mateInN`, any `...Mate` pattern, named by the app or not), and
   the mate themes (mate in 1/2/3, back-rank mate, smothered mate) are filled
@@ -25,46 +25,42 @@
   that none ends in checkmate.
 - **Not copied:** opening names and tags, game links, and anything else the
   database carries beyond position, solution, rating and themes.
-- **Size:** about 400 KB (about 150 KB compressed in the APK).
-- **Ids:** puzzle ids are the Lichess ids. 2,591 of the 3,022 puzzles of the
-  first pack (`pack_v1`) are still in v2, with the same position and solution,
-  so saved progress on them stays valid. The v1 puzzles that were mate-tagged
-  puzzles of a non-mate theme, or that were not chosen again, are gone; their
-  progress is simply ignored.
+- **Size:** about 570 KB.
+- **Ids:** puzzle ids are the Lichess ids. All 3,527 puzzles of the previous
+  pack are still in this one, so saved progress on them stays valid.
 
 ## Puzzles per theme and rating range
 
-Per theme, with "low" = 500-800, "easy" = 801-899 (the app's Easy band is both),
-"medium" = 900-1299, "hard" = 1300-2000. A puzzle with several themes counts
-for each; for the themes that are not about mates only puzzles with no mate tag
-are counted.
+The app's levels are Easy (500 to 1099), Medium (1100 to 1599) and Hard (1600 to
+2400). A puzzle with several themes counts for each; the themes that are not
+about mates have no puzzles with a mate tag.
 
-| Theme | Total | low | easy | medium | hard |
-|---|---:|---:|---:|---:|---:|
-| hangingPiece | 267 | 67 | 30 | 90 | 80 |
-| fork | 358 | 60 | 43 | 148 | 107 |
-| pin | 260 | 60 | 30 | 90 | 80 |
-| skewer | 302 | 82 | 41 | 98 | 81 |
-| discoveredAttack | 260 | 60 | 30 | 90 | 80 |
-| deflection | 269 | 60 | 31 | 96 | 82 |
-| attraction | 271 | 34 | 32 | 106 | 99 |
-| sacrifice | 241 | 41 | 30 | 90 | 80 |
-| defensiveMove | 264 | 60 | 30 | 93 | 81 |
-| quietMove | 263 | 60 | 32 | 91 | 80 |
-| trappedPiece | 217 | 17 | 30 | 90 | 80 |
-| exposedKing | 254 | 43 | 30 | 94 | 87 |
-| capturingDefender | 230 | 21 | 34 | 94 | 81 |
-| promotion | 282 | 72 | 36 | 92 | 82 |
-| advantage | 1181 | 188 | 119 | 444 | 430 |
-| mateIn1 | 257 | 54 | 33 | 90 | 80 |
-| mateIn2 | 240 | 40 | 30 | 90 | 80 |
-| mateIn3 | 249 | 40 | 30 | 90 | 89 |
-| backRankMate | 256 | 56 | 30 | 90 | 80 |
-| smotheredMate | 240 | 40 | 30 | 90 | 80 |
-| opening | 260 | 60 | 30 | 90 | 80 |
-| endgame | 1843 | 451 | 252 | 629 | 511 |
-| pawnEndgame | 285 | 69 | 36 | 96 | 84 |
-| rookEndgame | 283 | 71 | 36 | 95 | 81 |
+| Theme | Total | Easy | Medium | Hard |
+|---|---:|---:|---:|---:|
+| hangingPiece | 436 | 163 | 170 | 103 |
+| fork | 590 | 190 | 251 | 149 |
+| pin | 458 | 146 | 193 | 119 |
+| skewer | 427 | 175 | 151 | 101 |
+| discoveredAttack | 413 | 138 | 160 | 115 |
+| deflection | 450 | 144 | 186 | 120 |
+| attraction | 480 | 119 | 237 | 124 |
+| sacrifice | 745 | 173 | 316 | 256 |
+| defensiveMove | 387 | 130 | 153 | 104 |
+| quietMove | 380 | 132 | 145 | 103 |
+| trappedPiece | 316 | 87 | 129 | 100 |
+| exposedKing | 415 | 137 | 177 | 101 |
+| capturingDefender | 329 | 95 | 134 | 100 |
+| promotion | 450 | 168 | 176 | 106 |
+| advantage | 1759 | 511 | 769 | 479 |
+| mateIn1 | 357 | 148 | 109 | 100 |
+| mateIn2 | 351 | 110 | 141 | 100 |
+| mateIn3 | 372 | 110 | 150 | 112 |
+| backRankMate | 370 | 126 | 144 | 100 |
+| smotheredMate | 301 | 127 | 92 | 82 |
+| opening | 508 | 180 | 201 | 127 |
+| endgame | 3003 | 1162 | 1149 | 692 |
+| pawnEndgame | 413 | 147 | 155 | 111 |
+| rookEndgame | 444 | 171 | 164 | 109 |
 
 Four themes are rare in the database at 500-800 even with the relaxed filter
 (it holds only 17 trapped-piece, 21 capturing-the-defender, 34 attraction and
@@ -74,14 +70,14 @@ Four themes are rare in the database at 500-800 even with the relaxed filter
 ## Rebuilding
 
 `tool/build_puzzle_pack.py` is deterministic: the same input gives the same pack
-byte for byte (two runs were compared). `tool/pack_v1_ids.txt` lists the ids of
+byte for byte (two runs were compared). `tool/pack_v2_ids.txt` lists the ids of
 the previous pack, which are preferred so saved progress stays valid.
 
 ```
 curl -L https://database.lichess.org/lichess_db_puzzle.csv.zst -o full.zst
 zstd -d -c full.zst > full.csv
 python3 -I tool/build_puzzle_pack.py --input full.csv \
-    --keep tool/pack_v1_ids.txt --output assets/puzzles/pack_v2.csv
+    --keep tool/pack_v2_ids.txt --output assets/puzzles/pack_v3.csv
 ```
 
 ## Format

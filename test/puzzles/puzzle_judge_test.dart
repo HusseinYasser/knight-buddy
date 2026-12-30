@@ -43,12 +43,12 @@ Position start([String fen = _fen]) => Chess.fromSetup(Setup.parseFen(fen));
 void main() {
   test('the strict judge accepts nothing', () async {
     expect(
-      await const StrictJudge().isAlsoGood(
+      await const StrictJudge().judge(
         puzzle(),
         start(),
         const NormalMove(from: Square.e2, to: Square.e3),
       ),
-      isFalse,
+      JudgeAnswer.wrong,
     );
   });
 
@@ -58,22 +58,22 @@ void main() {
     test('accepts a move about as good as the best one', () async {
       // Best was +1.00 for White; after the move Black (to move) sees -0.95.
       final j = judgeWith('cp -95');
-      expect(await j.judge.isAlsoGood(puzzle(), start(), move), isTrue);
+      expect(await j.judge.judge(puzzle(), start(), move), JudgeAnswer.good);
       await j.judge.dispose();
       expect(j.engine.disposed, isTrue);
     });
 
     test('rejects a move that is clearly worse', () async {
       final j = judgeWith('cp 150'); // Black +1.50: White is worse off.
-      expect(await j.judge.isAlsoGood(puzzle(), start(), move), isFalse);
+      expect(await j.judge.judge(puzzle(), start(), move), JudgeAnswer.wrong);
       await j.judge.dispose();
     });
 
     test('rejects the move that went wrong in the game, unasked', () async {
       final j = judgeWith('cp -95');
       expect(
-        await j.judge.isAlsoGood(puzzle(played: 'e2e3'), start(), move),
-        isFalse,
+        await j.judge.judge(puzzle(played: 'e2e3'), start(), move),
+        JudgeAnswer.wrong,
       );
       expect(j.engine.sent.where((c) => c.startsWith('go')), isEmpty);
       await j.judge.dispose();
@@ -84,24 +84,24 @@ void main() {
       // After the move Black is mated in 2 (UCI: Black sees mate -2).
       final yes = judgeWith('mate -2');
       expect(
-        await yes.judge.isAlsoGood(
+        await yes.judge.judge(
           puzzle(fen: _mateFen, mateIn: 2, bestCp: 1000),
           start(_mateFen),
           mover,
         ),
-        isTrue,
+        JudgeAnswer.good,
       );
       await yes.judge.dispose();
 
       // A big advantage that is not a mate is not enough.
       final no = judgeWith('cp -900');
       expect(
-        await no.judge.isAlsoGood(
+        await no.judge.judge(
           puzzle(fen: _mateFen, mateIn: 2, bestCp: 1000),
           start(_mateFen),
           mover,
         ),
-        isFalse,
+        JudgeAnswer.wrong,
       );
       await no.judge.dispose();
     });
@@ -113,19 +113,26 @@ void main() {
         // Both searches answer "-95 for the side to move": the position before
         // is read as -95 for White, the one after as +95 for White.
         expect(
-          await j.judge.isAlsoGood(puzzle(bestCp: null), start(), move),
-          isTrue,
+          await j.judge.judge(puzzle(bestCp: null), start(), move),
+          JudgeAnswer.good,
         );
         expect(j.engine.sent.where((c) => c.startsWith('go')), hasLength(2));
         await j.judge.dispose();
       },
     );
 
-    test('an engine that fails means "no"', () async {
+    test('an engine that fails means "unknown", and a new one is started '
+        'for the next question', () async {
+      var starts = 0;
       final judge = EnginePuzzleJudge(
-        startEngine: () async => throw StateError('no engine'),
+        startEngine: () async {
+          starts++;
+          throw StateError('no engine');
+        },
       );
-      expect(await judge.isAlsoGood(puzzle(), start(), move), isFalse);
+      expect(await judge.judge(puzzle(), start(), move), JudgeAnswer.unknown);
+      expect(await judge.judge(puzzle(), start(), move), JudgeAnswer.unknown);
+      expect(starts, 2);
     });
   });
 }

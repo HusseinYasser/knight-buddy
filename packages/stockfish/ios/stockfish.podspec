@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.version          = pubspec['version']
   s.summary          = pubspec['description']
   s.homepage         = pubspec['homepage']
-  s.license          = { :file => '../LICENSE', :type => 'MIT' }
+  s.license          = { :file => '../LICENSE', :type => 'GPL-3.0' }
   s.author           = 'Arjan Aswal'
   s.source = { :git => pubspec['repository'], :tag => s.version.to_s }
   s.source_files = 'Classes/**/*', 'FlutterStockfish/*', 'Stockfish/src/**/*'
