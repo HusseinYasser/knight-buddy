@@ -228,6 +228,17 @@ void main() {
   });
   tearDownAll(_answers.save);
 
+  /// Waits until the games and pictures are loaded and all is still.
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 6; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    await t.pumpAndSettle();
+  }
+
   /// Opens the app on Home, as alice has it.
   Future<void> open(WidgetTester t) async {
     await useRealFonts(t);
@@ -257,18 +268,7 @@ void main() {
         ),
       ),
     );
-    await t.pumpAndSettle();
-  }
-
-  /// Waits until pictures (pieces, the coach) are there and all is still.
-  Future<void> settle(WidgetTester t) async {
-    for (var i = 0; i < 6; i++) {
-      await t.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
-      await t.pump(const Duration(milliseconds: 300));
-    }
-    await t.pumpAndSettle();
+    await settle(t);
   }
 
   Future<void> save(WidgetTester t, String name) async {

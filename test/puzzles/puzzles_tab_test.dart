@@ -10,10 +10,12 @@ import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../coach/real_game_fixture.dart';
 import '../engine/fake_engine.dart' show likeableEngine;
+import '../shell/shell_support.dart' show fakeChessCom;
 import 'puzzles_support.dart';
 import '../support/plain_text.dart';
 
@@ -195,12 +197,35 @@ void main() {
       await t.pumpWidget(app(session(profile, progress())));
       await t.pumpAndSettle();
 
-      expect(key('puzzle-of-the-day'), findsOneWidget);
-      expect(find.text('Puzzle from your games'), findsOneWidget);
-      expect(find.text('2 waiting'), findsOneWidget);
-      await t.tap(key('puzzle-of-the-day'));
+      expect(key('practice-mistakes'), findsOneWidget);
+      expect(find.text('Practice your\nmistakes'), findsOneWidget);
+      expect(find.text('2 ready'), findsOneWidget);
+      await t.tap(key('practice-mistakes'));
       await t.pumpAndSettle();
       expect(find.text('Puzzle 1 of 2'), findsOneWidget);
+    });
+
+    testWidgets('comes before the general buttons', (t) async {
+      phone(t, const Size(390, 1800));
+      SharedPreferences.setMockInitialValues({'chesscom-user': 'alice'});
+      final profile = ProfileStore(storage: MemoryProfileStorage());
+      await t.pumpWidget(
+        app(
+          AppSession(
+            client: ChessComClient(httpClient: fakeChessCom()),
+            profile: profile,
+            puzzles: progress(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await profile.record(realProfile(), owner: profile.bucket);
+      await t.pumpAndSettle();
+      expect(key('connect-card'), findsNothing);
+      expect(
+        t.getRect(key('practice-mistakes')).bottom,
+        lessThan(t.getRect(key('analyze-game')).top),
+      );
     });
 
     testWidgets('is hidden when nothing is waiting', (t) async {
@@ -212,7 +237,7 @@ void main() {
       }
       await t.pumpWidget(app(session(profile, store)));
       await t.pumpAndSettle();
-      expect(key('puzzle-of-the-day'), findsNothing);
+      expect(key('practice-mistakes'), findsNothing);
     });
 
     testWidgets('is hidden before any game is analyzed', (t) async {
@@ -221,7 +246,7 @@ void main() {
         app(session(ProfileStore(storage: MemoryProfileStorage()), progress())),
       );
       await t.pumpAndSettle();
-      expect(key('puzzle-of-the-day'), findsNothing);
+      expect(key('practice-mistakes'), findsNothing);
     });
   });
 

@@ -75,6 +75,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('connect-card')), findsOneWidget);
       expect(find.byKey(const Key('rating-rapid')), findsNothing);
+      expect(
+        find.text("We'll turn your mistakes into practice."),
+        findsOneWidget,
+      );
+      // It comes before the general buttons.
+      expect(
+        tester.getRect(find.byKey(const Key('connect-card'))).bottom,
+        lessThan(tester.getRect(find.byKey(const Key('analyze-game'))).top),
+      );
     });
 
     testWidgets('connecting a real user fills in ratings and games', (

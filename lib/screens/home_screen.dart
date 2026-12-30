@@ -19,7 +19,7 @@ import '../widgets/game_row.dart';
 import '../widgets/look_hero.dart';
 import '../widgets/motion.dart';
 import '../widgets/player_avatar.dart';
-import '../widgets/puzzle_of_the_day_card.dart';
+import '../widgets/practice_card.dart';
 import '../widgets/time_control_icons.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/weak_spots_card.dart';
@@ -207,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: () => openProfile(context),
             ),
           );
-    // One puzzle from the user's own games, when one is waiting.
+    // Practice from the user's own mistakes, when some is ready.
     final waiting = ownPuzzles(session.profile.games);
     final queue = waiting.isEmpty
         ? <Puzzle>[]
@@ -222,20 +222,22 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (t.tag != MistakeTag.other) t.tag,
                   ],
           );
-    Widget? puzzleOfTheDay() => queue.isEmpty
+    final practice = queue.isEmpty
         ? null
-        : FadeSlideIn(
-            index: i++,
-            child: PuzzleOfTheDayCard(
-              puzzle: queue.first,
-              waiting: countQueue(waiting, session.puzzles.all).total,
-              onTap: () => openPuzzleSolver(context, queue),
-            ),
+        : PracticeCard(
+            puzzle: queue.first,
+            ready: countQueue(waiting, session.puzzles.all).total,
+            onTap: () => openPuzzleSolver(context, queue),
           );
+    // Not before the saved account is read: the card would flash by.
+    final connect = session.loaded && user == null
+        ? _ConnectCard(session: session)
+        : null;
     final children = <Widget>[
       FadeSlideIn(
         index: i++,
         child: LookHero(
+          first: connect ?? practice,
           onAnalyze: _analyze,
           onPlay: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const PlaySetupScreen()),
@@ -252,18 +254,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       if (user == null) ...[
-        FadeSlideIn(
-          index: i++,
-          child: _ConnectCard(session: session),
-        ),
-        ?puzzleOfTheDay(),
+        if (practice != null) FadeSlideIn(index: i++, child: practice),
         ?weakSpots(),
       ] else ...[
         FadeSlideIn(
           index: i++,
           child: _Ratings(stats: c.stats),
         ),
-        ?puzzleOfTheDay(),
         ?weakSpots(),
         FadeSlideIn(
           index: i++,
@@ -527,7 +524,7 @@ class _ConnectCardState extends State<_ConnectCard> {
           Text('Connect chess.com', style: theme.textTheme.titleSmall),
           SizedBox(height: Space.xs),
           Text(
-            'See your ratings and recent games right here.',
+            "We'll turn your mistakes into practice.",
             style: theme.textTheme.bodySmall?.copyWith(
               color: Palette.textMuted,
             ),
