@@ -39,6 +39,21 @@ void main() {
     );
   });
 
+  test('a piece that only falls some moves later is not named', () {
+    // Bg5 attacks the knight; Black gives the other bishop to save it.
+    expect(
+      say(
+        'r1bqk2r/pppp1p1p/2n2np1/2b1p3/2B1P3/2PP1Q2/PP3PPP/RNB1K1NR b KQkq - 0 6',
+        'd7d6',
+        'h7h6 g1e2 a7a5 h2h3 d7d6 c1e3 c5e3',
+        'c1g5 c8f5 b1d2 e8g8 e4f5 d6d5 f5g6',
+        before: -22,
+        after: -438,
+      ),
+      'After d6, Bg5 wins a piece. h6 avoids that.',
+    );
+  });
+
   test('says how the better move keeps the piece', () {
     expect(
       say(

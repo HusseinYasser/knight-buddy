@@ -265,6 +265,17 @@ class ProfileCatchUp extends ChangeNotifier {
     await store.recordIndex(entries, owner: user);
     if (!_alive(token)) return;
 
+    // Records whose analysis is still saved are brought up to date at once:
+    // that takes no engine, so no battery to speak of.
+    for (final j in redo.toList()) {
+      final evals = await settledAnalysis(cache, j.parsed, depth);
+      if (!_alive(token)) return;
+      if (evals == null) continue;
+      await _record(j, evals, user);
+      if (!_alive(token)) return;
+      redo.remove(j);
+    }
+
     final recentIds = owned.take(maxGames).toSet();
     final newer = [
       for (final j in fresh)
@@ -309,24 +320,7 @@ class ProfileCatchUp extends ChangeNotifier {
       final evals = await _analyse(parsed, token);
       if (evals == null) return; // cancelled, or failed (already reported)
       if (!_alive(token)) return;
-      final side = userSideFor(parsed, username: user);
-      if (side != null) {
-        final g = job.game;
-        await store.record(
-          buildGameProfile(
-            game: parsed,
-            evals: evals,
-            user: side,
-            now: g.endTime,
-            // chess.com's own word for the time class and result.
-            timeClass: g.timeClass.isEmpty ? null : g.timeClass,
-            outcome: g.outcomeFor(user),
-            ownRating: side == Side.white ? g.whiteRating : g.blackRating,
-            opponentRating: side == Side.white ? g.blackRating : g.whiteRating,
-          ),
-          owner: user,
-        );
-      }
+      await _record(job, evals, user);
       if (b != null) {
         await b.spend();
         _restToday = await b.left() == 0;
@@ -337,6 +331,26 @@ class ProfileCatchUp extends ChangeNotifier {
       if (!_disposed) notifyListeners();
     }
     if (_alive(token)) _set(CatchUpStatus.done);
+  }
+
+  Future<void> _record(_Job job, List<PositionEval?> evals, String user) async {
+    final side = userSideFor(job.parsed, username: user);
+    if (side == null) return;
+    final g = job.game;
+    await store.record(
+      buildGameProfile(
+        game: job.parsed,
+        evals: evals,
+        user: side,
+        now: g.endTime,
+        // chess.com's own word for the time class and result.
+        timeClass: g.timeClass.isEmpty ? null : g.timeClass,
+        outcome: g.outcomeFor(user),
+        ownRating: side == Side.white ? g.whiteRating : g.blackRating,
+        opponentRating: side == Side.white ? g.blackRating : g.whiteRating,
+      ),
+      owner: user,
+    );
   }
 
   /// Those of the [older] games that the profile has room for next to what it

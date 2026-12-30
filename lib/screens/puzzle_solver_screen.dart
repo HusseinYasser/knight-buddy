@@ -337,7 +337,11 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     if (instead != null) {
       final reason = _reason;
       text = reason != null && reason.concrete
-          ? 'That works too. ${reason.problem(you: puzzle.side)}'
+          ? [
+              'That works too.',
+              reason.problem(you: puzzle.side),
+              if (reason.wins != null) ?reason.better(you: puzzle.side),
+            ].join(' ')
           : 'That works too. The engine\'s pick was $instead.';
     } else {
       text = _why(puzzle, best);
@@ -407,7 +411,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
       puzzle.solution,
       puzzle.side,
     );
-    if (wins != null) return '$san wins ${wins.what()}.';
+    if (wins != null) return '$san wins ${wins.what(atOnce: wins.plies == 1)}.';
     final said = MoveCaptioner(you: puzzle.side)
         .purposeOnly(
           fenBefore: puzzle.fen,

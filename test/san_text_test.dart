@@ -1,5 +1,6 @@
+import 'package:knight_buddy/widgets/piece_style.dart';
 import 'package:knight_buddy/widgets/san_text.dart';
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:dartchess/dartchess.dart' show PieceKind, Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -128,6 +129,38 @@ void main() {
       expect(knights, hasLength(2));
       // Nc6 is Black's and Nf3 White's: two different pieces.
       expect(knights[0].image, isNot(knights[1].image));
+    });
+
+    testWidgets("the answer to a move shows the other side's piece", (t) async {
+      List<ImageProvider> icons(String letter) => [
+        for (final i in t.widgetList<Image>(
+          find.byKey(Key('san-icon-$letter')),
+        ))
+          i.image,
+      ];
+      final set = pieceSetNotifier.value.assets;
+      for (final text in [
+        'After Nc5, Bxd5 wins a piece. Nb6 avoids that.',
+        'After d6, Bg5 wins a piece. Nh6 avoids that.',
+        'That works too. After Nc5, Bxd5 wins a piece.',
+        'This allows Bxd5, which takes your pawn. A better move was Nb6.',
+        'This lets you play Bxd5, taking a pawn. A better move was Nb6.',
+        'This lets your opponent play Bxd5. A better move was Nb6.',
+      ]) {
+        await t.pumpWidget(MaterialApp(home: SanText(text, mover: Side.black)));
+        expect(icons('B'), [set[PieceKind.whiteBishop]], reason: text);
+        expect(icons('N').toSet(), {set[PieceKind.blackKnight]}, reason: text);
+      }
+      // Not an answer: both are the same side's.
+      await t.pumpWidget(
+        const MaterialApp(
+          home: SanText(
+            'You were winning, and after Bc5 you are losing.',
+            mover: Side.black,
+          ),
+        ),
+      );
+      expect(icons('B'), [set[PieceKind.blackBishop]]);
     });
 
     testWidgets('a piece as dark or light as its background is outlined', (

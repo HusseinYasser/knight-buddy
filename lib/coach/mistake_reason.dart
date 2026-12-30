@@ -32,10 +32,16 @@ class LineOutcome {
   final int newQueens;
 
   /// "a knight", "a rook for a knight", "a new queen", "material". With
-  /// [yours], one piece lost for nothing is "your knight".
-  String what({bool yours = false}) {
+  /// [yours], one piece lost for nothing is "your knight". A knight or bishop
+  /// that is not taken [atOnce] is "a piece".
+  String what({bool yours = false, bool atOnce = true}) {
     if (newQueens > 0) return 'a new queen';
     String a(Role r) => 'a ${r.name}';
+    // Which knight or bishop falls in the end is up to the loser, unless it is
+    // taken at once: the one attacked first is often saved by another.
+    if (won case [final w] when !atOnce && lost.isEmpty && pieceValue(w) == 3) {
+      return 'a piece';
+    }
     return switch ((won, lost)) {
       ([final w], []) => yours && w != Role.pawn ? 'your ${w.name}' : a(w),
       ([final w, final x], []) =>
@@ -323,7 +329,7 @@ class MistakeReason {
           : 'After $playedSan, $reply forces checkmate in $n moves.';
     }
     if (loses case final l? when reply != null) {
-      return 'After $playedSan, $reply wins ${l.what(yours: you == mover)}.';
+      return 'After $playedSan, $reply wins ${l.what(yours: you == mover, atOnce: l.plies == 2)}.';
     }
     return standing(you: you);
   }
@@ -337,7 +343,9 @@ class MistakeReason {
           ? '$best is checkmate.'
           : '$best forces checkmate in $n moves.';
     }
-    if (wins case final w?) return '$best wins ${w.what()}.';
+    if (wins case final w?) {
+      return '$best wins ${w.what(atOnce: w.plies == 1)}.';
+    }
     if (matedIn != null) return '$best prevents that.';
     if (loses != null) {
       return saves == null ? '$best avoids that.' : '$best $saves.';
