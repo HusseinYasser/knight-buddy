@@ -43,7 +43,7 @@ them back as puzzles until they stick.
 | [Find out what went wrong in a game](#review-a-game) | **Home** or **Games**, tap a game |
 | [Try a different move](#try-your-own-moves) | Any open game, move a piece |
 | [Look at a game from somewhere else](#look-at-any-other-game) | **Home**, **Analyze a game!** |
-| [Practice your own mistakes](#practice-your-own-mistakes) | **Puzzles**, **Train now** |
+| [Practice your own mistakes](#practice-your-own-mistakes) | **Home**, **Practice your mistakes** |
 | [Practice a theme, such as forks](#practice-by-theme) | **Puzzles**, **Browse by theme** |
 | [Play a game against the coach](#play-against-the-coach) | **Home**, **Fight the coach** |
 | [See which mistakes keep coming back](#know-your-weak-spots) | **More**, **Your profile** |
@@ -150,7 +150,8 @@ Pasted games do not count in your profile.
 Serious mistakes and missed checkmates from your games become puzzles by
 themselves.
 
-1. Open **Puzzles** and tap **Train now**.
+1. On **Home**, tap **Practice your mistakes**. You can also open **Puzzles** and
+   tap **Train now**.
 2. Find the better move and play it on the board. Stuck? Tap **Hint**, or **Show
    solution**.
 3. Afterwards, use the arrows under the board to go through the moves again, or

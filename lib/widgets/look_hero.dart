@@ -8,21 +8,24 @@ import 'coach_avatar.dart';
 import 'coach_dialogue.dart';
 import 'motion.dart';
 
-/// The top of Home, as a comic page: one wide panel with the coach, then the
-/// three things to do.
+/// The top of Home, as a comic page: one wide panel with the coach, what to do
+/// first, then the other things to do.
 class LookHero extends StatelessWidget {
   const LookHero({
     super.key,
+    this.first,
     required this.onAnalyze,
     required this.onPlay,
     required this.onPuzzles,
   });
 
+  /// What matters most now, right under the coach: practice, or connecting.
+  final Widget? first;
   final VoidCallback onAnalyze;
   final VoidCallback onPlay;
   final VoidCallback onPuzzles;
 
-  static TextStyle _head(double size, Color color) => TextStyle(
+  static TextStyle head(double size, Color color) => TextStyle(
     fontFamily: Look.headFont,
     fontFamilyFallback: Look.headFallback,
     fontSize: size,
@@ -60,7 +63,7 @@ class LookHero extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(text, maxLines: 1, style: _head(20, ink)),
+                  child: Text(text, maxLines: 1, style: head(20, ink)),
                 ),
               ),
             ],
@@ -101,7 +104,7 @@ class LookHero extends StatelessWidget {
                         child: FittedBox(
                           child: Text(
                             'One move\nchanged your\nwhole game!\nLet\'s find it.',
-                            style: _head(22, look.bubbleInk),
+                            style: head(22, look.bubbleInk),
                           ),
                         ),
                       ),
@@ -118,13 +121,17 @@ class LookHero extends StatelessWidget {
                     color: Colors.white,
                     border: Border.all(color: look.line, width: 2),
                   ),
-                  child: Text('MEANWHILE...', style: _head(13, look.text)),
+                  child: Text('MEANWHILE...', style: head(13, look.text)),
                 ),
               ],
             ),
           ),
         ),
         const SizedBox(height: Space.lg),
+        if (first case final first?) ...[
+          first,
+          const SizedBox(height: Space.lg),
+        ],
         Row(
           children: [
             Expanded(
@@ -172,9 +179,9 @@ class LookHero extends StatelessWidget {
                 Icon(Icons.extension_rounded, color: look.text, size: 26),
                 const SizedBox(width: Space.md),
                 Expanded(
-                  child: Text('Crack a puzzle', style: _head(20, look.text)),
+                  child: Text('Crack a puzzle', style: head(20, look.text)),
                 ),
-                Text('POW!', style: _head(24, look.accentDeep)),
+                Text('POW!', style: head(24, look.accentDeep)),
               ],
             ),
           ),
