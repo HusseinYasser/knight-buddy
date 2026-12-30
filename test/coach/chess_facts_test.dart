@@ -18,7 +18,6 @@ CoachRequest request({
   return CoachRequest(
     ply: 1,
     mover: mover ?? pos.turn,
-    moveLabel: '1. x',
     playedSan: 'x',
     playedUci: played,
     quality: MoveQuality.good,

@@ -250,10 +250,6 @@ opening names.
 The coach's face follows the rating (`lib/widgets/coach_avatar.dart`): normal,
 thinking, worried or celebrating.
 
-> **Unused code.** `coach_client.dart`, `coach_prompt.dart`,
-> `caching_coach_client.dart` and `fake_coach_client.dart` were prepared for an
-> optional AI coach that is on hold. No screen uses them and they send nothing.
-
 ---
 
 ## 7. Accuracy
