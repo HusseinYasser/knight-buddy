@@ -1,9 +1,3 @@
-# Looks for new versions of what the app is built with, every Monday. Small
-# updates of one kind come together in one pull request, and a new major version
-# comes alone, because it can need changes in the code.
-#
-# Known vulnerabilities do not wait for Monday: Dependabot alerts and security
-# updates are turned on in the repo's settings.
 version: 2
 
 updates:
