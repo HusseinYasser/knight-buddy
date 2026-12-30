@@ -258,7 +258,12 @@ class ExploreController extends ChangeNotifier {
       ),
     );
     _cursor = _line.length;
-    if (!byEngine && _engineReplies && !after.isGameOver) _replyTo = after.fen;
+    if (!byEngine &&
+        _engineReplies &&
+        _engineError == null &&
+        !after.isGameOver) {
+      _replyTo = after.fen;
+    }
     _onPosition();
     return true;
   }
@@ -344,6 +349,8 @@ class ExploreController extends ChangeNotifier {
       _engineError = 'The engine stopped working';
     } finally {
       _working = false;
+      // No reply will come: the board must not stay locked waiting for it.
+      if (_engineError != null) _cancelReply();
       if (!_disposed) notifyListeners();
     }
   }

@@ -15,6 +15,8 @@
 >   against their SHA-256 when they are downloaded.
 > - 2026-12-27, `ios/stockfish.podspec`: the same check, a stricter download,
 >   and no link-time optimization (`-flto`), which broke the build.
+> - 2026-12-30, `ios/stockfish.podspec`: the licence type says GPL-3.0 (it still
+>   said MIT, from before version 1.3.0).
 > - 2026-12-28: this notice, and short notes in the two Android files.
 
 ![Pipeline](https://github.com/ArjanAswal/Stockfish/actions/workflows/pipeline.yml/badge.svg)

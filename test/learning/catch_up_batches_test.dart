@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:knight_buddy/data/app_session.dart';
 import 'package:knight_buddy/engine/engine_gate.dart';
 import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/screens/profile_screen.dart';
 import 'package:knight_buddy/services/chesscom_client.dart';
 import 'package:knight_buddy/widgets/catch_up_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,5 +91,49 @@ void main() {
     await t.pump(rest);
     await work(t);
     expect(store.games.length, greaterThan(2), reason: 'it goes on');
+  });
+
+  testWidgets('a reset while a game is being analysed stays a reset', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(800, 3000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'chesscom-user': 'testuser'});
+    final store = ProfileStore(storage: MemoryProfileStorage());
+    final session = AppSession(
+      client: ChessComClient(httpClient: manyGames(3)),
+      profile: store,
+    );
+    await session.load();
+    // The first game goes through; the second waits in the engine.
+    final hold = Completer<void>();
+    var starts = 0;
+    await t.pumpWidget(
+      SessionScope(
+        session: session,
+        child: CatchUpScope(
+          session: session,
+          startEngine: () async =>
+              realGameEngine(beforeGo: ++starts > 1 ? () => hold.future : null),
+          gate: EngineGate(),
+          child: const MaterialApp(home: ProfileScreen()),
+        ),
+      ),
+    );
+    await work(t);
+    expect(store.games, hasLength(1));
+
+    final reset = find.byKey(const Key('profile-reset'));
+    await t.ensureVisible(reset);
+    await t.tap(reset);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byKey(const Key('profile-reset-confirm')));
+    await t.pump(const Duration(seconds: 1));
+    hold.complete();
+    await work(t);
+    expect(store.games, isEmpty);
+    // The search that was cut off has a time limit; let it run out.
+    await t.pump(const Duration(minutes: 2));
   });
 }

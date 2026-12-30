@@ -51,6 +51,22 @@ void main() {
     expect(p.streak, 1);
   });
 
+  testWidgets('when the engine fails, a move is not called wrong and the try '
+      'stays clean', (t) async {
+    final judge = FakeJudge(answer: JudgeAnswer.unknown);
+    await open(t, PuzzleSolverScreen(puzzles: [backRank()], judge: judge));
+
+    await tapMove(t, 'a1a7');
+    expect(judge.asked, 1);
+    expect(find.text('Not that one'), findsNothing);
+    expect(find.text('I could not check that'), findsOneWidget);
+
+    // The board is free again, and the right move is a clean solve.
+    await tapMove(t, 'a1a8');
+    expect(find.text('Solved!'), findsOneWidget);
+    expect(store.progressOf('g#21').streak, 1);
+  });
+
   testWidgets('a wrong move is refused, then the right one is "not clean"', (
     t,
   ) async {
@@ -87,7 +103,7 @@ void main() {
   });
 
   testWidgets('a move that checkmates is accepted without asking', (t) async {
-    final judge = FakeJudge(accept: false);
+    final judge = FakeJudge(answer: JudgeAnswer.wrong);
     await open(
       t,
       PuzzleSolverScreen(

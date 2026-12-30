@@ -113,7 +113,7 @@ class _CatchUpScopeState extends State<CatchUpScope>
     final user = session.username?.toLowerCase();
     if (user == _user) return;
     _user = user;
-    _catchUp.accountChanged();
+    _catchUp.startOver();
     if (user != null && widget.autoStart) _catchUp.start(force: true);
   }
 

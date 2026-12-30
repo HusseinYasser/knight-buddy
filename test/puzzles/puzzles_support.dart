@@ -43,17 +43,17 @@ Puzzle ladder({String id = 'g#31'}) => Puzzle(
   playedUci: 'g1f1',
 );
 
-/// Says yes to every move (or only to [accept]).
+/// Gives the same [answer] to every move.
 class FakeJudge implements PuzzleJudge {
-  FakeJudge({this.accept = true});
+  FakeJudge({this.answer = JudgeAnswer.good});
 
-  final bool accept;
+  JudgeAnswer answer;
   int asked = 0;
 
   @override
-  Future<bool> isAlsoGood(Puzzle puzzle, Position before, Move played) async {
+  Future<JudgeAnswer> judge(Puzzle puzzle, Position before, Move played) async {
     asked++;
-    return accept;
+    return answer;
   }
 
   @override

@@ -5,6 +5,18 @@ import '../engine/score.dart';
 import '../engine/uci_engine.dart';
 import 'puzzle.dart';
 
+/// What a [PuzzleJudge] says about a move that is not the solution.
+enum JudgeAnswer {
+  /// About as good as the solution.
+  good,
+
+  /// Clearly worse.
+  wrong,
+
+  /// The engine failed, so nobody knows. Never held against the player.
+  unknown,
+}
+
 /// Decides whether a move other than the solution is still a good answer.
 ///
 /// The profile only keeps the engine's first choice, so a different move
@@ -12,9 +24,9 @@ import 'puzzle.dart';
 /// "not that one" to such a move would teach something wrong, so the solver
 /// asks a judge before it does.
 abstract class PuzzleJudge {
-  /// True if [played], from the puzzle's position (or the position [before] it
+  /// Whether [played], from the puzzle's position (or the position [before] it
   /// on the way through a longer line), is about as good as the solution.
-  Future<bool> isAlsoGood(Puzzle puzzle, Position before, Move played);
+  Future<JudgeAnswer> judge(Puzzle puzzle, Position before, Move played);
 
   Future<void> dispose();
 }
@@ -24,8 +36,11 @@ class StrictJudge implements PuzzleJudge {
   const StrictJudge();
 
   @override
-  Future<bool> isAlsoGood(Puzzle puzzle, Position before, Move played) async =>
-      false;
+  Future<JudgeAnswer> judge(
+    Puzzle puzzle,
+    Position before,
+    Move played,
+  ) async => JudgeAnswer.wrong;
 
   @override
   Future<void> dispose() async {}
@@ -51,24 +66,24 @@ class EnginePuzzleJudge implements PuzzleJudge {
   bool _disposed = false;
 
   @override
-  Future<bool> isAlsoGood(Puzzle puzzle, Position before, Move played) async {
-    if (_disposed) return false;
+  Future<JudgeAnswer> judge(Puzzle puzzle, Position before, Move played) async {
+    if (_disposed) return JudgeAnswer.unknown;
     // The move that went wrong in the game is never "also good".
     if (puzzle.playedUci != null && puzzle.playedUci == played.uci) {
-      return false;
+      return JudgeAnswer.wrong;
     }
     try {
       final session = await (_session ??= startEngine().then(
         (engine) => EngineSession.start(engine),
       ));
-      if (_disposed) return false;
+      if (_disposed) return JudgeAnswer.unknown;
       final mover = before.turn;
       final after = before.play(played);
       final reply = await session.evaluate(after.fen, depth: depth);
 
       final mustMate = puzzle.mateIn != null || (puzzle.bestCp ?? 0) >= 1000;
       final score = reply.score;
-      if (mustMate) return _mates(score, mover);
+      if (mustMate) return _answer(_mates(score, mover));
 
       final stored = puzzle.bestCp;
       final bestWin = stored != null
@@ -78,11 +93,16 @@ class EnginePuzzleJudge implements PuzzleJudge {
               before.fen,
               depth: depth,
             )).score.winProbabilityFor(mover);
-      return score.winProbabilityFor(mover) >= bestWin - tolerance;
+      return _answer(score.winProbabilityFor(mover) >= bestWin - tolerance);
     } on Object {
-      return false;
+      // Let go of the broken engine, so the next question starts a new one.
+      await release();
+      return JudgeAnswer.unknown;
     }
   }
+
+  static JudgeAnswer _answer(bool good) =>
+      good ? JudgeAnswer.good : JudgeAnswer.wrong;
 
   /// Gives the engine back (another screen needs it: the app has only one).
   /// The next question starts it again.

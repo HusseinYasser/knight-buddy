@@ -269,9 +269,12 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
             ? const StrictJudge()
             : (_judge ?? const StrictJudge());
         final wanted = run.expectedMove;
-        final good = await judge.isAlsoGood(_puzzle, before, move);
+        final answer = await judge.judge(_puzzle, before, move);
         if (!mounted || !identical(run, _run)) return;
-        if (good && run.acceptAlternative(move) != null) {
+        if (answer == JudgeAnswer.unknown) {
+          _notChecked();
+        } else if (answer == JudgeAnswer.good &&
+            run.acceptAlternative(move) != null) {
           _show(run.position, last: move, interactive: false);
           _finishSolved(
             instead: wanted == null ? null : before.makeSan(wanted).$2,
@@ -280,6 +283,19 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
           _wrong();
         }
     }
+  }
+
+  /// The engine failed while it looked at the move: the player keeps a clean
+  /// try and moves again.
+  void _notChecked() {
+    _show(_run.position, interactive: true, animate: false);
+    setState(() {
+      _phase = _Phase.playing;
+      _lineOfMoves = false;
+      _mood = CoachMood.thinking;
+      _title = 'I could not check that';
+      _message = 'It does not count as a mistake. Please try again.';
+    });
   }
 
   void _wrong() {
