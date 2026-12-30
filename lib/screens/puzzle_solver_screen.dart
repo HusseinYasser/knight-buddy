@@ -40,6 +40,7 @@ class PuzzleSolverScreen extends StatefulWidget {
     required this.puzzles,
     this.judge,
     this.title = 'Your mistakes',
+    this.doneLabel = 'Back to puzzles',
     this.pickNext,
     this.onResult,
     this.rounds,
@@ -65,6 +66,9 @@ class PuzzleSolverScreen extends StatefulWidget {
   /// engine does (or nobody, when there is no engine).
   final PuzzleJudge? judge;
   final String title;
+
+  /// The button that closes the session: names the screen it goes back to.
+  final String doneLabel;
 
   @override
   State<PuzzleSolverScreen> createState() => _PuzzleSolverScreenState();
@@ -1281,7 +1285,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                     minimumSize: const Size(220, _buttonsHeight),
                     shape: look.buttonShape,
                   ),
-                  child: const Text('Back to puzzles'),
+                  child: Text(widget.doneLabel),
                 ),
               ],
             ),

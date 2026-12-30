@@ -16,6 +16,7 @@ import '../engine/engine_scope.dart';
 import '../engine/engine_session.dart';
 import '../engine/uci_engine.dart';
 import '../learning/game_profile.dart';
+import '../learning/game_takeaway.dart';
 import '../models/captured_pieces.dart';
 import '../models/chesscom_profile.dart';
 import '../models/parsed_game.dart';
@@ -31,10 +32,14 @@ import '../widgets/move_strip.dart';
 import '../widgets/next_flag_button.dart';
 import '../widgets/piece_style.dart';
 import '../play/coach_game_controller.dart';
+import '../puzzles/own_puzzle_builder.dart';
+import '../puzzles/puzzle.dart';
 import '../theme.dart';
 import '../widgets/board_screen_text.dart';
 import '../widgets/player_card.dart';
 import '../widgets/review_navigator.dart';
+import '../widgets/takeaway_sheet.dart';
+import 'puzzle_solver_screen.dart';
 import 'viewer_layout.dart';
 import '../look.dart';
 import '../widgets/board_frame.dart';
@@ -638,6 +643,13 @@ class _GameViewerState extends State<GameViewer> {
     final flagged = _flagged(analysis);
     final later = flagged.where((i) => i > _index);
     final atEnd = _index >= _game.plies.length;
+    // Nothing left to visit: the review ends with the coach's lesson.
+    final takeaway =
+        later.isEmpty &&
+        _filter == ReviewFilter.mistakes &&
+        !widget.isPuzzle &&
+        analysis.status == AnalysisStatus.done &&
+        analysis.isSettled;
     // No band of its own: the buttons sit on the page.
     return Material(
       color: Colors.transparent,
@@ -669,14 +681,19 @@ class _GameViewerState extends State<GameViewer> {
                     ),
                     child: NextFlagButton(
                       key: const Key('next-flag'),
-                      label: _filter.nextLabel,
+                      label: takeaway ? 'Game takeaway' : _filter.nextLabel,
+                      icon: takeaway
+                          ? Icons.lightbulb_rounded
+                          : Icons.flag_rounded,
                       counter: flagCounterText(
                         filter: _filter,
                         total: flagged.length,
                         position: flagged.where((i) => i <= _index).length,
                         analyzing: analysis.status == AnalysisStatus.running,
                       ),
-                      onPressed: later.isEmpty
+                      onPressed: takeaway
+                          ? () => _openTakeaway(analysis)
+                          : later.isEmpty
                           ? null
                           : () => _goTo(later.first),
                     ),
@@ -706,6 +723,61 @@ class _GameViewerState extends State<GameViewer> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// The coach's lesson from the game, for the side at the bottom.
+  void _openTakeaway(GameAnalysisController analysis) {
+    final side = _orientation;
+    final profile = buildGameProfile(
+      game: _game,
+      evals: analysis.evals,
+      user: side,
+    );
+    final takeaway = GameTakeaway.of(profile);
+    final costliest = takeaway.costliest;
+    // Puzzles keep a schedule, so they are only made from the connected
+    // account's own games, the ones that count in the profile.
+    final own =
+        widget.fromChessCom &&
+        userSideFor(_game, username: _session?.username) == side &&
+        (_session?.profile.contains(profile.id) ?? false);
+    final puzzles = own ? ownPuzzles([profile]) : const <Puzzle>[];
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => TakeawaySheet(
+        takeaway: takeaway,
+        mover: side,
+        player: _nameOf(side),
+        costliestLabel: costliest == null ? null : _label(costliest.ply),
+        costliestText: costliest == null
+            ? null
+            : _captionFor(analysis, ply: costliest.ply)?.text,
+        onShowMove: costliest == null
+            ? null
+            : () {
+                Navigator.of(sheetContext).pop();
+                _goTo(costliest.ply);
+              },
+        puzzles: puzzles.length,
+        onPractice: puzzles.isEmpty
+            ? null
+            : () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PuzzleSolverScreen(
+                      puzzles: puzzles,
+                      title: 'From this game',
+                      doneLabel: 'Back to the game',
+                    ),
+                  ),
+                );
+              },
       ),
     );
   }
@@ -932,12 +1004,12 @@ class _GameViewerState extends State<GameViewer> {
 
   /// What the move at the current position does, in plain words. Works while
   /// the analysis is still running (then it only says what the move does).
-  MoveCaption? _captionFor(GameAnalysisController analysis) =>
+  MoveCaption? _captionFor(GameAnalysisController analysis, {int? ply}) =>
       MoveCaptioner(you: _orientation).forPly(
         game: _game,
         evals: analysis.evals,
-        ply: _index,
-        review: analysis.reviews[_index],
+        ply: ply ?? _index,
+        review: analysis.reviews[ply ?? _index],
       );
 
   /// The engine's best move for [e], in SAN.
