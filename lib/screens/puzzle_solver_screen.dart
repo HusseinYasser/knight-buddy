@@ -16,19 +16,22 @@ import '../puzzles/puzzle.dart';
 import '../puzzles/puzzle_judge.dart';
 import '../puzzles/puzzle_rounds.dart';
 import '../puzzles/puzzle_run.dart';
-import '../puzzles/puzzle_theme.dart';
 import '../theme.dart';
 import '../widgets/board_screen_text.dart';
 import '../widgets/board_theme.dart';
 import '../widgets/coach_avatar.dart';
 import '../widgets/coach_says.dart';
 import '../widgets/motion.dart';
-import '../widgets/piece_style.dart';
-import '../widgets/san_text.dart';
 import 'game_viewer.dart';
+import '../widgets/play_board.dart';
+import '../widgets/step_arrows.dart';
 import 'open_game.dart';
-import '../look.dart';
-import '../widgets/board_frame.dart';
+import 'solver/puzzle_context.dart';
+import 'solver/puzzle_words.dart';
+import 'solver/round_summary.dart';
+import 'solver/session_summary.dart';
+import 'solver/solver_buttons.dart';
+import 'solver/solver_header.dart';
 
 enum _Phase { playing, checking, replying, solved, gaveUp }
 
@@ -130,9 +133,9 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     super.initState();
     _run = PuzzleRun(_puzzle);
     _controller = ChessboardController(
-      game: _gameData(_run.position, interactive: true),
+      game: boardData(_run.position, player: _puzzle.side),
     );
-    _message = _promptCoach();
+    _message = puzzleTask(_puzzle);
   }
 
   @override
@@ -159,20 +162,6 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
 
   // --- The board ---
 
-  GameData _gameData(Position pos, {Move? last, required bool interactive}) {
-    final side = _puzzle.side;
-    return GameData(
-      fen: pos.fen,
-      playerSide: interactive
-          ? (side == Side.white ? PlayerSide.white : PlayerSide.black)
-          : PlayerSide.none,
-      sideToMove: pos.turn,
-      validMoves: makeLegalMoves(pos),
-      lastMove: last,
-      kingSquareInCheck: pos.isCheck ? pos.board.kingOf(pos.turn) : null,
-    );
-  }
-
   void _show(
     Position pos, {
     Move? last,
@@ -180,7 +169,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     bool animate = true,
   }) {
     _controller.updatePosition(
-      _gameData(pos, last: last, interactive: interactive),
+      boardData(pos, last: last, player: interactive ? _puzzle.side : null),
       animate: animate && !motionReduced(context),
       resetPremove: true,
     );
@@ -221,10 +210,6 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
       },
     );
   }
-
-  static String _stepLabel(ParsedGame game, int n) =>
-      '${game.moveNumberOf(n)}${game.moverOf(n) == Side.white ? '.' : '...'} '
-      '${game.plies[n - 1].san}';
 
   Future<void> _pause(int ms) => motionReduced(context)
       ? Future<void>.value()
@@ -549,7 +534,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
       _shapes = const {};
       _mood = CoachMood.normal;
       _title = null;
-      _message = _promptCoach();
+      _message = puzzleTask(_puzzle);
     });
   }
 
@@ -611,83 +596,22 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     );
   }
 
-  // --- Words ---
-
-  /// What the coach says about the step being looked back at.
-  ({String title, String text, Side mover}) _aboutStep(int n) {
-    if (_phase == _Phase.playing) {
-      return (
-        title: 'Looking back',
-        text: 'Go forward to the latest move to play on.',
-        mover: _puzzle.side,
-      );
-    }
-    if (n == 0) {
-      return (
-        title: 'The start',
-        text: 'This is the position you had to solve.',
-        mover: _puzzle.side,
-      );
-    }
-    final game = _lineGame;
-    final mover = game.moverOf(n);
-    final said = MoveCaptioner(you: _puzzle.side)
-        .purposeOnly(
-          fenBefore: game.fenBefore(n),
-          uci: game.plies[n - 1].move.uci,
-          mover: mover,
-        )
-        ?.text;
-    return (
-      title: _stepLabel(game, n),
-      text:
-          said ??
-          (mover == _puzzle.side ? 'Your move.' : "Your opponent's reply."),
-      mover: mover,
-    );
-  }
-
-  String _promptCoach() {
-    final p = _puzzle;
-    if (p.mateIn != null) {
-      return p.mateIn == 1
-          ? 'Find the checkmate.'
-          : 'Find the way to checkmate in ${p.mateIn}.';
-    }
-    return 'Find the best move.';
-  }
-
-  String get _sideText =>
-      _puzzle.side == Side.white ? 'White to move' : 'Black to move';
-
-  String _moveLabel(int ply) => 'move ${(ply + 1) ~/ 2}';
-
-  String _contextText() {
-    final p = _puzzle;
-    if (p.source != PuzzleSource.own) return '';
-    final solved = _phase == _Phase.solved || _phase == _Phase.gaveUp;
-    final who = p.opponent == null ? '' : ' vs ${p.opponent}';
-    if (!solved) {
-      return p.ply == null
-          ? 'From one of your games'
-          : 'From your game$who, ${_moveLabel(p.ply!)}';
-    }
-    final san = p.playedSan;
-    final verdict = p.verdict;
-    if (san == null) return 'This is where the game went wrong.';
-    return 'In the game you played $san'
-        '${verdict == null ? '' : ', a $verdict'}.';
-  }
-
   // --- Build ---
 
   @override
   Widget build(BuildContext context) {
-    if (_finished) return _summary(context);
+    if (_finished) return _summary();
     final theme = Theme.of(context);
     final done = _phase == _Phase.solved || _phase == _Phase.gaveUp;
     final media = MediaQuery.of(context);
-    final about = _back == null ? null : _aboutStep(_back!);
+    final about = _back == null
+        ? null
+        : aboutPuzzleStep(
+            _back!,
+            game: _lineGame,
+            puzzle: _puzzle,
+            playing: _phase == _Phase.playing,
+          );
 
     return BoardScreenText(
       child: Scaffold(
@@ -725,7 +649,11 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                   : middle.clamp(_saysHeight, _saysHeight + spare);
               return Column(
                 children: [
-                  _header(theme),
+                  SolverHeader(
+                    title: widget.title,
+                    progress: _headerLine(),
+                    height: _headerHeight,
+                  ),
                   // The coach, where the player's hand does not cover it.
                   SizedBox(
                     height: top,
@@ -750,7 +678,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                     height: _promptHeight,
                     child: Center(
                       child: Text(
-                        _promptLine(),
+                        puzzlePrompt(_puzzle),
                         key: const Key('puzzle-prompt'),
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: Palette.text,
@@ -759,32 +687,13 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                       ),
                     ),
                   ),
-                  ListenableBuilder(
-                    listenable: pieceSetNotifier,
-                    builder: (context, _) => SizedBox(
-                      key: const Key('puzzle-board'),
-                      width: boardSize,
-                      height: boardSize,
-                      child: BoardFrame(
-                        size: boardSize,
-                        builder: (inner) => Chessboard(
-                          size: inner,
-                          controller: _controller,
-                          orientation: _puzzle.side,
-                          onMove: _onMove,
-                          shapes: _back == null ? _shapes : const {},
-                          settings: ChessboardSettings(
-                            colorScheme: knightBuddyBoard,
-                            pieceAssets: pieceSetNotifier.value.assets,
-                            enableCoordinates: true,
-                            enablePremoves: false,
-                            animationDuration: motionReduced(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 250),
-                          ),
-                        ),
-                      ),
-                    ),
+                  PlayBoard(
+                    key: const Key('puzzle-board'),
+                    size: boardSize,
+                    controller: _controller,
+                    orientation: _puzzle.side,
+                    onMove: _onMove,
+                    shapes: _back == null ? _shapes : const {},
                   ),
                   SizedBox(
                     height: _contextHeight,
@@ -793,24 +702,12 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                         padding: const EdgeInsets.symmetric(
                           horizontal: Space.lg,
                         ),
-                        child: _puzzle.source == PuzzleSource.library
-                            ? _libraryContext(theme, done)
-                            : SanText(
-                                _contextText(),
-                                mover: _puzzle.side,
-                                textKey: const Key('puzzle-context'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Palette.textMuted,
-                                ),
-                              ),
+                        child: PuzzleContext(puzzle: _puzzle, done: done),
                       ),
                     ),
                   ),
                   const Spacer(),
-                  if (!wide)
-                    SizedBox(height: _stepsHeight, child: _steps(theme)),
+                  if (!wide) SizedBox(height: _stepsHeight, child: _steps()),
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       Space.lg,
@@ -822,7 +719,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                       height: _buttonsHeight,
                       child: Row(
                         children: [
-                          if (wide) _steps(theme),
+                          if (wide) _steps(),
                           Expanded(
                             child: done ? _doneButtons() : _helpButtons(),
                           ),
@@ -839,60 +736,6 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     );
   }
 
-  /// A library puzzle's rating, and, once it is over, what it was about (the
-  /// themes would give the answer away before).
-  Widget _libraryContext(ThemeData theme, bool done) {
-    final rating = _puzzle.rating;
-    final muted = theme.textTheme.bodySmall?.copyWith(color: Palette.textMuted);
-    final label = Text(
-      rating == null ? 'Library puzzle' : 'Rated $rating',
-      key: const Key('puzzle-context'),
-      style: muted,
-    );
-    if (!done) return label;
-    final names = [
-      for (final t in _puzzle.themes)
-        if (PuzzleThemes.byName(t) != null) PuzzleThemes.byName(t)!,
-    ].take(3).toList();
-    return SingleChildScrollView(
-      key: const Key('puzzle-themes'),
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          label,
-          for (final t in names) ...[
-            const SizedBox(width: Space.sm),
-            Container(
-              key: Key('puzzle-theme-${t.name}'),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: look.cardHigh,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                t.label,
-                style: TextStyle(
-                  color: look.text,
-                  fontSize: Type.caption,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  String _promptLine() {
-    final p = _puzzle;
-    final what = p.mateIn == null
-        ? 'find the best move'
-        : (p.mateIn == 1 ? 'find checkmate' : 'find checkmate in ${p.mateIn}');
-    return '$_sideText: $what';
-  }
-
   /// "Puzzle 4 of 10", and in a theme how many of its puzzles are solved.
   String _headerLine() {
     final line = 'Puzzle ${_index + 1} of ${_puzzles.length}';
@@ -902,396 +745,56 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
         : '$line  ·  ${progress.solved} of ${progress.total} solved';
   }
 
-  Widget _header(ThemeData theme) => SizedBox(
-    height: _headerHeight,
-    child: Row(
-      children: [
-        IconButton(
-          key: const Key('puzzle-close'),
-          tooltip: 'Close',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.close_rounded),
-        ),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                widget.title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  height: 1.1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                _headerLine(),
-                key: const Key('puzzle-title'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Palette.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 48),
-      ],
-    ),
-  );
-
   /// Back and forward through the moves so far, the opponent's too.
-  Widget _steps(ThemeData theme) {
-    final all = _run.line.length;
-    final n = _back ?? all;
-    Widget step(String key, String tip, IconData icon, int to, bool on) =>
-        IconButton(
-          key: Key(key),
-          tooltip: tip,
-          onPressed: on && _canLook ? () => _look(to) : null,
-          icon: Icon(icon),
-        );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        step('puzzle-first', 'Start', Icons.first_page_rounded, 0, n > 0),
-        step('puzzle-prev', 'Back', Icons.chevron_left_rounded, n - 1, n > 0),
-        SizedBox(
-          width: 104,
-          child: Text(
-            n == 0 ? 'Start' : _stepLabel(_lineGame, n),
-            key: const Key('puzzle-step'),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: _back == null ? Palette.textMuted : Palette.text,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        step(
-          'puzzle-forward',
-          'Forward',
-          Icons.chevron_right_rounded,
-          n + 1,
-          n < all,
-        ),
-        step(
-          'puzzle-last',
-          'Latest move',
-          Icons.last_page_rounded,
-          all,
-          n < all,
-        ),
-      ],
+  Widget _steps() {
+    final n = _back ?? _run.line.length;
+    return StepArrows(
+      name: 'puzzle',
+      forwardName: 'forward',
+      count: _run.line.length,
+      shown: _back,
+      label: n == 0 ? 'Start' : stepLabel(_lineGame, n),
+      onShow: _canLook ? _look : null,
     );
   }
 
   Widget _helpButtons() {
-    final busy = _phase != _Phase.playing;
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('puzzle-hint'),
-            onPressed: busy ? null : _hint,
-            icon: const Icon(Icons.lightbulb_outline_rounded, size: 20),
-            label: const Text('Hint'),
-            style: _outlined,
-          ),
-        ),
-        const SizedBox(width: Space.md),
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const Key('puzzle-solution'),
-            onPressed: busy ? null : _showSolution,
-            icon: const Icon(Icons.visibility_outlined, size: 20),
-            label: const Text('Show solution'),
-            style: _outlined,
-          ),
-        ),
-      ],
+    final playing = _phase == _Phase.playing;
+    return HelpButtons(
+      height: _buttonsHeight,
+      onHint: playing ? _hint : null,
+      onSolution: playing ? _showSolution : null,
     );
   }
 
-  Widget _doneButtons() {
-    final last = _index + 1 >= _puzzles.length;
-    final canOpen = _puzzle.pgn != null && _puzzle.ply != null;
-    final canAnalyze = EngineScope.maybeOf(context) != null;
-    final slim = _outlined.copyWith(
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: Space.sm),
-      ),
-    );
-    Widget fit(String text) =>
-        FittedBox(fit: BoxFit.scaleDown, child: Text(text));
-    return Row(
-      children: [
-        if (canOpen) ...[
-          Expanded(
-            flex: 3,
-            child: Tooltip(
-              message: 'See the game this came from',
-              child: OutlinedButton(
-                key: const Key('puzzle-open-game'),
-                onPressed: _openGame,
-                style: slim,
-                child: fit('See game'),
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.sm),
-        ],
-        if (canAnalyze) ...[
-          Expanded(
-            flex: 3,
-            child: OutlinedButton(
-              key: const Key('puzzle-analyze'),
-              onPressed: _showing ? null : _analyze,
-              style: slim,
-              child: fit('Analyze'),
-            ),
-          ),
-          const SizedBox(width: Space.sm),
-        ],
-        Expanded(
-          flex: 4,
-          child: FilledButton(
-            key: const Key('puzzle-next'),
-            onPressed: _next,
-            style: FilledButton.styleFrom(
-              backgroundColor: Brand.green,
-              foregroundColor: Brand.onGreen,
-              minimumSize: const Size.fromHeight(_buttonsHeight),
-              padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-              shape: look.buttonShape,
-              textStyle: TextStyle(
-                fontFamily: fontFamily,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            child: fit(last ? 'Finish' : 'Next puzzle'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  ButtonStyle get _outlined => OutlinedButton.styleFrom(
-    foregroundColor: Palette.text,
-    minimumSize: const Size.fromHeight(_buttonsHeight),
-    side: BorderSide(color: look.line),
-    shape: look.buttonShape,
-    textStyle: TextStyle(
-      fontFamily: fontFamily,
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-    ),
+  Widget _doneButtons() => DoneButtons(
+    height: _buttonsHeight,
+    onOpenGame: _puzzle.pgn != null && _puzzle.ply != null ? _openGame : null,
+    canAnalyze: EngineScope.maybeOf(context) != null,
+    onAnalyze: _showing ? null : _analyze,
+    onNext: _next,
+    last: _index + 1 >= _puzzles.length,
   );
 
-  String _summaryText(int total) {
-    final base = 'You solved $_solved of $total';
-    if (_clean == 0) return '$base.';
-    if (_clean == _solved) return '$base without any help.';
-    return '$base, $_clean of them without help.';
-  }
-
-  /// The summary of one round of a library theme: how it went, how far the
-  /// theme is, and what comes next (another round, or the theme is used up).
-  Widget _roundSummary(BuildContext context) {
-    final theme = Theme.of(context);
-    final rounds = widget.rounds!;
-    final total = _puzzles.length;
-    final ratio = total == 0 ? 0.0 : _clean / total;
-    final mood = ratio >= 0.8
-        ? CoachMood.celebrating
-        : ratio >= 0.5
-        ? CoachMood.normal
-        : CoachMood.thinking;
-    final progress = rounds.progress();
-    final more = _nextBatch;
-    final exhausted = more.isEmpty;
-    final again = exhausted
-        ? rounds.again(_practised, rounds.size)
-        : const <Puzzle>[];
-    final needed = total - _clean;
-    final muted = theme.textTheme.bodyLarge?.copyWith(color: Palette.textMuted);
-
-    ButtonStyle filled() => FilledButton.styleFrom(
-      backgroundColor: Brand.green,
-      foregroundColor: Brand.onGreen,
-      minimumSize: const Size(240, _buttonsHeight),
-      shape: look.buttonShape,
-      textStyle: TextStyle(
-        fontFamily: fontFamily,
-        fontSize: 15,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            child: Padding(
-              key: const Key('round-summary'),
-              padding: const EdgeInsets.symmetric(horizontal: Space.xl),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CoachAvatar(size: 120, mood: mood),
-                  const SizedBox(height: Space.lg),
-                  Text(
-                    'Round $_round done',
-                    key: const Key('round-title'),
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: Space.sm),
-                  Text(
-                    '$_clean of $total solved first try',
-                    key: const Key('round-summary-text'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: Palette.text,
-                    ),
-                  ),
-                  if (needed > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: Space.xs),
-                      child: Text(
-                        needed == 1
-                            ? '1 needed a second look'
-                            : '$needed needed a second look',
-                        key: const Key('round-retried'),
-                        textAlign: TextAlign.center,
-                        style: muted,
-                      ),
-                    ),
-                  const SizedBox(height: Space.md),
-                  Text(
-                    '${progress.solved} of ${progress.total} '
-                    '${widget.title} puzzles solved',
-                    key: const Key('round-progress'),
-                    textAlign: TextAlign.center,
-                    style: muted,
-                  ),
-                  if (exhausted) ...[
-                    const SizedBox(height: Space.sm),
-                    Text(
-                      rounds.exhaustedText,
-                      key: const Key('round-exhausted'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Palette.text,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: Space.xl),
-                  if (!exhausted) ...[
-                    FilledButton(
-                      key: const Key('round-next'),
-                      onPressed: () => _startRound(more),
-                      style: filled(),
-                      child: Text('Next ${more.length}'),
-                    ),
-                    const SizedBox(height: Space.sm),
-                    TextButton(
-                      key: const Key('round-stop'),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      child: const Text('Stop'),
-                    ),
-                  ] else ...[
-                    if (again.isNotEmpty) ...[
-                      FilledButton(
-                        key: const Key('round-practise'),
-                        onPressed: () => _startRound(again, practice: true),
-                        style: filled(),
-                        child: const Text('Practice again'),
-                      ),
-                      const SizedBox(height: Space.sm),
-                    ],
-                    OutlinedButton(
-                      key: const Key('round-other-level'),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      style: _outlined.copyWith(
-                        minimumSize: const WidgetStatePropertyAll(
-                          Size(240, _buttonsHeight),
-                        ),
-                      ),
-                      child: const Text('Try another level'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _summary(BuildContext context) {
-    if (widget.rounds != null) return _roundSummary(context);
-    final theme = Theme.of(context);
-    final total = _puzzles.length;
-    final mood = _solved == 0 ? CoachMood.normal : CoachMood.celebrating;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            key: const Key('puzzle-summary'),
-            padding: const EdgeInsets.symmetric(horizontal: Space.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CoachAvatar(size: 132, mood: mood),
-                const SizedBox(height: Space.xl),
-                Text(
-                  'Session done',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: Space.sm),
-                Text(
-                  _summaryText(total),
-                  key: const Key('puzzle-summary-text'),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: Palette.textMuted,
-                  ),
-                ),
-                const SizedBox(height: Space.sm),
-                Text(
-                  'The ones you struggled with will come back sooner.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Palette.textMuted,
-                  ),
-                ),
-                const SizedBox(height: Space.xl),
-                FilledButton(
-                  key: const Key('puzzle-done'),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Brand.green,
-                    foregroundColor: Brand.onGreen,
-                    minimumSize: const Size(220, _buttonsHeight),
-                    shape: look.buttonShape,
-                  ),
-                  child: Text(widget.doneLabel),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+  Widget _summary() {
+    final rounds = widget.rounds;
+    if (rounds == null) {
+      return SessionSummary(
+        solved: _solved,
+        clean: _clean,
+        total: _puzzles.length,
+        doneLabel: widget.doneLabel,
+      );
+    }
+    return RoundSummary(
+      rounds: rounds,
+      title: widget.title,
+      round: _round,
+      clean: _clean,
+      total: _puzzles.length,
+      next: _nextBatch,
+      practised: _practised,
+      onStart: _startRound,
     );
   }
 }
