@@ -31,6 +31,7 @@ import '../widgets/board_screen_text.dart';
 import '../widgets/player_card.dart';
 import '../widgets/review_navigator.dart';
 import '../widgets/takeaway_sheet.dart';
+import '../widgets/piece_style.dart';
 import '../widgets/play_board.dart';
 import 'puzzle_solver_screen.dart';
 import 'review/explore_toolbar.dart';
@@ -373,7 +374,8 @@ class _GameViewerState extends State<GameViewer> {
                 top: false,
                 bottom: false,
                 child: ListenableBuilder(
-                  listenable: analysis,
+                  // The move strip and the captured pieces follow the piece set.
+                  listenable: Listenable.merge([analysis, pieceSetNotifier]),
                   builder: (context, _) => _content(analysis),
                 ),
               ),

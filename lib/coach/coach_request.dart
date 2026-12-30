@@ -6,8 +6,8 @@ import '../engine/engine_session.dart';
 import '../engine/score.dart';
 import '../models/parsed_game.dart';
 
-/// Everything the coach needs to explain ONE reviewed move. Plain data, so it
-/// can be built from a finished analysis and cached or logged easily.
+/// Everything the coach needs to explain ONE reviewed move. Plain data,
+/// built from a finished analysis.
 class CoachRequest {
   const CoachRequest({
     required this.ply,
