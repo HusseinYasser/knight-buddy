@@ -66,6 +66,11 @@ class ParsedGame {
     'FEN',
   ];
 
+  /// Half-move [ply] with its number, as in "12. Nf3" or "12... Nf6".
+  String labelOf(int ply) =>
+      '${moveNumberOf(ply)}${moverOf(ply) == Side.white ? '.' : '...'} '
+      '${plies[ply - 1].san}';
+
   /// The side that made (or makes) the move at [ply] (1-based). Not simply
   /// "odd is White": a game can start from a position with Black to move.
   Side moverOf(int ply) => ply.isOdd ? _startSide : _startSide.opposite;

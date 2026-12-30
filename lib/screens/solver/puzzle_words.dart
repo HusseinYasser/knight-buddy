@@ -23,11 +23,6 @@ String puzzlePrompt(Puzzle p) {
   return '$side: $what';
 }
 
-/// Move [n] of [game], as in "12. Nf3".
-String stepLabel(ParsedGame game, int n) =>
-    '${game.moveNumberOf(n)}${game.moverOf(n) == Side.white ? '.' : '...'} '
-    '${game.plies[n - 1].san}';
-
 /// What the coach says about step [n] of the puzzle's moves, while looking back
 /// ([playing]: the puzzle is not over yet).
 ({String title, String text, Side mover}) aboutPuzzleStep(
@@ -59,7 +54,7 @@ String stepLabel(ParsedGame game, int n) =>
       )
       ?.text;
   return (
-    title: stepLabel(game, n),
+    title: game.labelOf(n),
     text:
         said ??
         (mover == puzzle.side ? 'Your move.' : "Your opponent's reply."),

@@ -753,7 +753,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
       forwardName: 'forward',
       count: _run.line.length,
       shown: _back,
-      label: n == 0 ? 'Start' : stepLabel(_lineGame, n),
+      label: n == 0 ? 'Start' : _lineGame.labelOf(n),
       onShow: _canLook ? _look : null,
     );
   }
