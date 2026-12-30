@@ -314,6 +314,17 @@ only when the position proves it:
 Your **weak spots** are simply your most common types. "Other slips" is left out
 unless there is nothing else.
 
+### The takeaway of one game (`lib/learning/game_takeaway.dart`)
+
+When no mistake is left ahead in a review, the big button becomes **Game takeaway**.
+It names one lesson: the kind of mistake that lost the most winning chances in that
+game, how often it happened, and a habit that helps. A mistake counts for a lesson by
+its type above, or when the engine's line wins or loses pieces within two moves.
+
+A lesson must have happened twice, or explain the most costly move. Otherwise the coach
+gives no lesson and only shows that move. Practice uses the same rules as every puzzle
+from your mistakes, and only in the connected account's own chess.com games.
+
 ---
 
 ## 9. Your profile

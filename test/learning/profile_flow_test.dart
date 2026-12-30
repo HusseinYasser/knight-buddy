@@ -3,13 +3,17 @@ import 'package:knight_buddy/engine/engine_scope.dart';
 import 'package:knight_buddy/learning/mistake_tag.dart';
 import 'package:knight_buddy/learning/profile_store.dart';
 import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/puzzles/own_puzzle_builder.dart';
 import 'package:knight_buddy/screens/game_viewer.dart';
+import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
+import 'package:knight_buddy/theme.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../coach/real_game_fixture.dart';
+import '../shell/shell_support.dart' as shell;
 import 'learning_support.dart';
 
 void main() {
@@ -30,11 +34,15 @@ void main() {
           session: session,
           child: EngineScope(
             startEngine: () async => realGameEngine(),
-            child: MaterialApp(
-              home: GameViewer(
-                game: ParsedGame.fromPgn(realGamePgn),
-                initialOrientation: orientation,
-                fromChessCom: fromChessCom,
+            child: shell.shootable(
+              MaterialApp(
+                theme: knightBuddyTheme(),
+                debugShowCheckedModeBanner: false,
+                home: GameViewer(
+                  game: ParsedGame.fromPgn(realGamePgn),
+                  initialOrientation: orientation,
+                  fromChessCom: fromChessCom,
+                ),
               ),
             ),
           ),
@@ -64,6 +72,37 @@ void main() {
       final game = store.games.single;
       expect(game.color, Side.white);
       expect([for (final m in game.flagged) m.ply], [3, 7, 9, 11, 13]);
+    });
+
+    testWidgets('the review ends with a lesson and puzzles from the game', (
+      t,
+    ) async {
+      await shell.useRealFonts(t);
+      shell.phone(t, const Size(390, 844));
+      final store = await open(t, user: 'TestPlayerTwo');
+      final count = ownPuzzles(store.games).length;
+      expect(count, greaterThan(0));
+      final button = find.byKey(const Key('next-flag'));
+      for (var i = 0; i < 20; i++) {
+        if (find.text('Game takeaway').evaluate().isNotEmpty) break;
+        await t.tap(button);
+        await t.pumpAndSettle();
+      }
+      await t.tap(button);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('takeaway-title')), findsOneWidget);
+      final practice = find.byKey(const Key('takeaway-practice'));
+      expect(
+        find.descendant(of: practice, matching: find.textContaining('$count')),
+        findsOneWidget,
+      );
+      expect(t.takeException(), isNull);
+      await shell.snapshot(t, 'takeaway');
+      await t.ensureVisible(practice);
+      await t.tap(practice);
+      await t.pumpAndSettle();
+      expect(find.byType(PuzzleSolverScreen), findsOneWidget);
+      expect(find.text('Puzzle 1 of $count'), findsOneWidget);
     });
 
     testWidgets('a pasted game is analyzed but never counted', (t) async {

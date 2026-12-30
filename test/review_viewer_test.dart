@@ -225,8 +225,20 @@ void main() {
       expect(textOf(tester, 'review-title'), 'Bb5: Miss');
       expect(textOf(tester, 'flag-counter'), '1 of 1');
 
-      // Nothing further in this direction.
-      expect(enabled(tester, 'next-flag'), isFalse);
+      // Nothing further in this direction: the review ends with the lesson.
+      expect(find.text('Game takeaway'), findsOneWidget);
+      await tap(tester, 'next-flag');
+      expect(find.byKey(const Key('takeaway')), findsOneWidget);
+      expect(find.byKey(const Key('takeaway-move')), findsOneWidget);
+      // Not a game of the connected account: nothing to practice.
+      expect(find.byKey(const Key('takeaway-practice')), findsNothing);
+      // The most costly move opens on the board.
+      await closeSheet(tester);
+      await tap(tester, 'last');
+      await tap(tester, 'next-flag');
+      await tap(tester, 'takeaway-move');
+      expect(find.byKey(const Key('takeaway')), findsNothing);
+      expect(textOf(tester, 'current-move'), '3. Bb5');
     });
 
     testWidgets('both sides adds the opponent\'s mistakes', (tester) async {
@@ -359,6 +371,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(textOf(tester, 'flag-counter'), 'No mistakes found');
+      await tap(tester, 'next-flag');
+      expect(textOf(tester, 'takeaway-title'), 'Well played!');
+      expect(find.byKey(const Key('takeaway-move')), findsNothing);
+      await closeSheet(tester);
 
       await tap(tester, 'filter-misses');
       expect(textOf(tester, 'flag-counter'), 'No misses found');
@@ -372,6 +388,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(textOf(tester, 'flag-counter'), 'Analyzing…');
+      expect(find.text('Game takeaway'), findsNothing);
 
       gate.complete();
       await tester.pumpAndSettle();
