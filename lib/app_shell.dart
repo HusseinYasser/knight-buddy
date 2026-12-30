@@ -72,7 +72,7 @@ class _AppShellState extends State<AppShell> {
             _visited.contains(i) ? _tab(i) : const SizedBox.shrink(),
         ],
       ),
-      bottomNavigationBar: ChessMateNavBar(
+      bottomNavigationBar: KnightBuddyNavBar(
         items: AppShell.tabs,
         currentIndex: _index,
         onSelected: _select,

@@ -1,9 +1,9 @@
 import 'dart:math';
 
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/engine/score.dart';
-import 'package:chess_mate/play/coach_move_picker.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/engine/score.dart';
+import 'package:knight_buddy/play/coach_move_picker.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,4 @@
-import 'package:chess_mate/play/coach_level.dart';
+import 'package:knight_buddy/play/coach_level.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

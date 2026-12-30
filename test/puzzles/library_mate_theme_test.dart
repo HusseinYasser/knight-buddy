@@ -1,4 +1,4 @@
-import 'package:chess_mate/puzzles/puzzle_library.dart';
+import 'package:knight_buddy/puzzles/puzzle_library.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'library_test.dart' show fake;

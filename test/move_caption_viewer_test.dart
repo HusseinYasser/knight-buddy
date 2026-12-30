@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';

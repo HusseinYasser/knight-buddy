@@ -1,9 +1,9 @@
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/puzzles/puzzle.dart';
-import 'package:chess_mate/puzzles/puzzle_judge.dart';
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
-import 'package:chess_mate/theme.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/puzzles/puzzle.dart';
+import 'package:knight_buddy/puzzles/puzzle_judge.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/theme.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,7 +75,7 @@ AppSession puzzleSession({
 Widget host(AppSession session, Widget home) => SessionScope(
   session: session,
   child: MaterialApp(
-    theme: chessMateTheme(),
+    theme: knightBuddyTheme(),
     debugShowCheckedModeBanner: false,
     home: home,
   ),

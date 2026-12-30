@@ -1,12 +1,12 @@
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/game_profile.dart';
-import 'package:chess_mate/learning/mistake_tag.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/main.dart';
-import 'package:chess_mate/models/parsed_game.dart';
-import 'package:chess_mate/puzzles/own_puzzle_builder.dart';
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/game_profile.dart';
+import 'package:knight_buddy/learning/mistake_tag.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/main.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/puzzles/own_puzzle_builder.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,7 +34,7 @@ Future<ProfileStore> storeWith(List<GameProfile> games) async {
   return store;
 }
 
-Widget app(AppSession session) => ChessMateApp(
+Widget app(AppSession session) => KnightBuddyApp(
   autoCatchUp: false,
   startEngine: () async => likeableEngine(),
   session: session,

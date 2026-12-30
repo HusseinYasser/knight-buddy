@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:chess_mate/puzzles/puzzle_library.dart';
-import 'package:chess_mate/puzzles/puzzle_run.dart';
-import 'package:chess_mate/puzzles/puzzle_theme.dart';
+import 'package:knight_buddy/puzzles/puzzle_library.dart';
+import 'package:knight_buddy/puzzles/puzzle_run.dart';
+import 'package:knight_buddy/puzzles/puzzle_theme.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 

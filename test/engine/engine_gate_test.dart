@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:chess_mate/engine/engine_gate.dart';
-import 'package:chess_mate/engine/uci_engine.dart';
+import 'package:knight_buddy/engine/engine_gate.dart';
+import 'package:knight_buddy/engine/uci_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_engine.dart';

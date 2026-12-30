@@ -1,8 +1,8 @@
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/coach/chess_facts.dart';
-import 'package:chess_mate/coach/coach_prompt.dart';
-import 'package:chess_mate/coach/coach_request.dart';
-import 'package:chess_mate/engine/score.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/coach/chess_facts.dart';
+import 'package:knight_buddy/coach/coach_prompt.dart';
+import 'package:knight_buddy/coach/coach_request.dart';
+import 'package:knight_buddy/engine/score.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

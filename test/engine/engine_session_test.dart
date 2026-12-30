@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/engine/process_engine.dart';
-import 'package:chess_mate/engine/score.dart';
-import 'package:chess_mate/engine/uci_engine.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/engine/process_engine.dart';
+import 'package:knight_buddy/engine/score.dart';
+import 'package:knight_buddy/engine/uci_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_engine.dart';

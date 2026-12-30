@@ -1,4 +1,4 @@
-import 'package:chess_mate/widgets/san_text.dart';
+import 'package:knight_buddy/widgets/san_text.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

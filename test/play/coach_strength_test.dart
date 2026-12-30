@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/analysis/sacrifice.dart';
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/engine/process_engine.dart';
-import 'package:chess_mate/learning/mistake_tag.dart' show centipawnLoss;
-import 'package:chess_mate/play/coach_move_picker.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/analysis/sacrifice.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/engine/process_engine.dart';
+import 'package:knight_buddy/learning/mistake_tag.dart' show centipawnLoss;
+import 'package:knight_buddy/play/coach_move_picker.dart';
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
 

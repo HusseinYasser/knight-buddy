@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The screen shown while Flutter starts: the app background with the logo. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/chessmate_background" />
+    <item android:drawable="@color/knightbuddy_background" />
     <item>
         <bitmap
             android:gravity="center"

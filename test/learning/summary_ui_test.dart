@@ -1,10 +1,10 @@
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/learning/summary_stats.dart';
-import 'package:chess_mate/screens/time_class_summary_screen.dart';
-import 'package:chess_mate/theme.dart';
-import 'package:chess_mate/widgets/accuracy_chart.dart';
-import 'package:chess_mate/widgets/time_control_icons.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/learning/summary_stats.dart';
+import 'package:knight_buddy/screens/time_class_summary_screen.dart';
+import 'package:knight_buddy/theme.dart';
+import 'package:knight_buddy/widgets/accuracy_chart.dart';
+import 'package:knight_buddy/widgets/time_control_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,7 +23,7 @@ Future<Widget> screen(
   return SessionScope(
     session: session,
     child: MaterialApp(
-      theme: chessMateTheme(),
+      theme: knightBuddyTheme(),
       home: TimeClassSummaryScreen(initial: kind),
     ),
   );
@@ -255,7 +255,7 @@ void main() {
         SessionScope(
           session: session,
           child: MaterialApp(
-            theme: chessMateTheme(),
+            theme: knightBuddyTheme(),
             home: const TimeClassSummaryScreen(),
           ),
         ),
@@ -335,7 +335,7 @@ void main() {
       int? sel;
       await t.pumpWidget(
         MaterialApp(
-          theme: chessMateTheme(),
+          theme: knightBuddyTheme(),
           home: StatefulBuilder(
             builder: (context, set) => Scaffold(
               body: AccuracyChart(
@@ -370,7 +370,7 @@ void main() {
         child: SessionScope(
           session: session,
           child: MaterialApp(
-            theme: chessMateTheme(),
+            theme: knightBuddyTheme(),
             home: const TimeClassSummaryScreen(),
           ),
         ),

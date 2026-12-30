@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:ui' as ui;
 
-import 'package:chess_mate/analysis/analysis_cache.dart';
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/main.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
+import 'package:knight_buddy/analysis/analysis_cache.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/main.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,7 +121,7 @@ Widget testApp(
   AppSession session, {
   Duration splash = Duration.zero,
   AnalysisCache cache = const NoAnalysisCache(),
-}) => ChessMateApp(
+}) => KnightBuddyApp(
   analysisCache: cache,
   autoCatchUp: false,
   startEngine: () async => likeableEngine(),

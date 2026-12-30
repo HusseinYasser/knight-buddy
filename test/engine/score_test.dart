@@ -1,4 +1,4 @@
-import 'package:chess_mate/engine/score.dart';
+import 'package:knight_buddy/engine/score.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

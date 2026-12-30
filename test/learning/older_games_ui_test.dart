@@ -1,7 +1,7 @@
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/main.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/main.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,7 +21,7 @@ Future<ProfileStore> startApp(WidgetTester t) async {
     profile: store,
   );
   await t.pumpWidget(
-    ChessMateApp(
+    KnightBuddyApp(
       startEngine: () async => realGameEngine(),
       session: session,
       splashDuration: Duration.zero,

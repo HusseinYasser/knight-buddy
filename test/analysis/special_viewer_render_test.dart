@@ -1,11 +1,11 @@
-import 'package:chess_mate/analysis/analysis_cache.dart';
-import 'package:chess_mate/analysis/analysis_cache_scope.dart';
-import 'package:chess_mate/engine/engine_scope.dart';
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/engine/score.dart';
-import 'package:chess_mate/models/parsed_game.dart';
-import 'package:chess_mate/screens/game_viewer.dart';
-import 'package:chess_mate/theme.dart';
+import 'package:knight_buddy/analysis/analysis_cache.dart';
+import 'package:knight_buddy/analysis/analysis_cache_scope.dart';
+import 'package:knight_buddy/engine/engine_scope.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/engine/score.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/screens/game_viewer.dart';
+import 'package:knight_buddy/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,7 +66,7 @@ void main() {
               cache: cache,
               child: MaterialApp(
                 debugShowCheckedModeBanner: false,
-                theme: chessMateTheme(),
+                theme: knightBuddyTheme(),
                 home: GameViewer(game: game),
               ),
             ),

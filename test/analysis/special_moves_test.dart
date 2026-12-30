@@ -1,11 +1,11 @@
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/analysis/opening_book_key.dart';
-import 'package:chess_mate/analysis/sacrifice.dart';
-import 'package:chess_mate/analysis/special_moves.dart';
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/engine/score.dart';
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/analysis/opening_book_key.dart';
+import 'package:knight_buddy/analysis/sacrifice.dart';
+import 'package:knight_buddy/analysis/special_moves.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/engine/score.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

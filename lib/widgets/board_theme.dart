@@ -6,7 +6,7 @@ import '../look.dart';
 
 /// Our board: white and sky blue squares. Coordinates are drawn inside the squares in
 /// the opposite square colour.
-final chessMateBoard = ChessboardColorScheme(
+final knightBuddyBoard = ChessboardColorScheme(
   lightSquare: look.boardLight,
   darkSquare: look.boardDark,
   background: SolidColorChessboardBackground(

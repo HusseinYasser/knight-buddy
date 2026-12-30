@@ -3,27 +3,27 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:chess_mate/analysis/analysis_cache.dart';
-import 'package:chess_mate/analysis/game_analysis_controller.dart';
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/game_index.dart';
-import 'package:chess_mate/learning/game_profile.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/main.dart';
-import 'package:chess_mate/models/chesscom_game.dart';
-import 'package:chess_mate/models/parsed_game.dart';
-import 'package:chess_mate/play/coach_level.dart';
-import 'package:chess_mate/puzzles/own_puzzle_builder.dart';
-import 'package:chess_mate/puzzles/puzzle.dart';
-import 'package:chess_mate/puzzles/puzzle_library.dart';
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
-import 'package:chess_mate/screens/play_coach_screen.dart';
-import 'package:chess_mate/screens/profile_screen.dart';
-import 'package:chess_mate/screens/puzzle_solver_screen.dart';
-import 'package:chess_mate/screens/time_class_summary_screen.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
-import 'package:chess_mate/widgets/time_control_icons.dart';
+import 'package:knight_buddy/analysis/analysis_cache.dart';
+import 'package:knight_buddy/analysis/game_analysis_controller.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/game_index.dart';
+import 'package:knight_buddy/learning/game_profile.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/main.dart';
+import 'package:knight_buddy/models/chesscom_game.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/play/coach_level.dart';
+import 'package:knight_buddy/puzzles/own_puzzle_builder.dart';
+import 'package:knight_buddy/puzzles/puzzle.dart';
+import 'package:knight_buddy/puzzles/puzzle_library.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/screens/play_coach_screen.dart';
+import 'package:knight_buddy/screens/profile_screen.dart';
+import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
+import 'package:knight_buddy/screens/time_class_summary_screen.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
+import 'package:knight_buddy/widgets/time_control_icons.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter/rendering.dart';
@@ -241,7 +241,7 @@ void main() {
     await t.pumpWidget(
       RepaintBoundary(
         key: _picture,
-        child: ChessMateApp(
+        child: KnightBuddyApp(
           splashDuration: Duration.zero,
           autoCatchUp: false,
           analysisCache: cache,

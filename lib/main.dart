@@ -20,11 +20,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadPieceSet();
   await OpeningBook.load();
-  runApp(ChessMateApp(analysisCache: FileAnalysisCache()));
+  runApp(KnightBuddyApp(analysisCache: FileAnalysisCache()));
 }
 
-class ChessMateApp extends StatefulWidget {
-  const ChessMateApp({
+class KnightBuddyApp extends StatefulWidget {
+  const KnightBuddyApp({
     super.key,
     this.startEngine = startPlatformEngine,
     this.session,
@@ -56,10 +56,10 @@ class ChessMateApp extends StatefulWidget {
   final AnalysisCache analysisCache;
 
   @override
-  State<ChessMateApp> createState() => _ChessMateAppState();
+  State<KnightBuddyApp> createState() => _KnightBuddyAppState();
 }
 
-class _ChessMateAppState extends State<ChessMateApp> {
+class _KnightBuddyAppState extends State<KnightBuddyApp> {
   late final AppSession _session = widget.session ?? AppSession();
 
   /// The phone has one engine; the viewer, the puzzle judge and the
@@ -93,7 +93,7 @@ class _ChessMateAppState extends State<ChessMateApp> {
             child: MaterialApp(
               title: 'Knight Buddy',
               debugShowCheckedModeBanner: false,
-              theme: chessMateTheme(),
+              theme: knightBuddyTheme(),
               builder: (context, child) =>
                   AnnotatedRegion<SystemUiOverlayStyle>(
                     value: systemBars,

@@ -1,5 +1,5 @@
-import 'package:chess_mate/learning/mistake_tag.dart';
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/learning/mistake_tag.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../coach/real_game_fixture.dart';

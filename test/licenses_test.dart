@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:chess_mate/app_licenses.dart';
+import 'package:knight_buddy/app_licenses.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

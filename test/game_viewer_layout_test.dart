@@ -1,16 +1,16 @@
 import 'dart:io' as io;
 
-import 'package:chess_mate/widgets/board_frame.dart';
-import 'package:chess_mate/coach/move_caption.dart';
-import 'package:chess_mate/screens/viewer_layout.dart';
-import 'package:chess_mate/widgets/board_theme.dart';
-import 'package:chess_mate/widgets/captured_pieces_row.dart';
-import 'package:chess_mate/widgets/coach_dialogue.dart';
-import 'package:chess_mate/widgets/eval_bar.dart';
-import 'package:chess_mate/engine/score.dart';
-import 'package:chess_mate/widgets/next_flag_button.dart';
-import 'package:chess_mate/widgets/piece_style.dart';
-import 'package:chess_mate/widgets/player_card.dart';
+import 'package:knight_buddy/widgets/board_frame.dart';
+import 'package:knight_buddy/coach/move_caption.dart';
+import 'package:knight_buddy/screens/viewer_layout.dart';
+import 'package:knight_buddy/widgets/board_theme.dart';
+import 'package:knight_buddy/widgets/captured_pieces_row.dart';
+import 'package:knight_buddy/widgets/coach_dialogue.dart';
+import 'package:knight_buddy/widgets/eval_bar.dart';
+import 'package:knight_buddy/engine/score.dart';
+import 'package:knight_buddy/widgets/next_flag_button.dart';
+import 'package:knight_buddy/widgets/piece_style.dart';
+import 'package:knight_buddy/widgets/player_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
@@ -517,7 +517,7 @@ void main() {
     testWidgets('the board uses our cream and green squares', (tester) async {
       await openAt(tester, const Size(390, 844));
       final board = tester.widget<Chessboard>(find.byType(Chessboard));
-      expect(board.settings.colorScheme, chessMateBoard);
+      expect(board.settings.colorScheme, knightBuddyBoard);
     });
   });
 

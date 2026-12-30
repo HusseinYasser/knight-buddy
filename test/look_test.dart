@@ -1,4 +1,4 @@
-import 'package:chess_mate/look.dart';
+import 'package:knight_buddy/look.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

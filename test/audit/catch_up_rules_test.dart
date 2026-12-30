@@ -1,10 +1,10 @@
-import 'package:chess_mate/analysis/analysis_cache.dart';
-import 'package:chess_mate/engine/engine_gate.dart';
-import 'package:chess_mate/learning/profile_catch_up.dart';
-import 'package:chess_mate/learning/profile_stats.dart';
-import 'package:chess_mate/learning/game_profile.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
+import 'package:knight_buddy/analysis/analysis_cache.dart';
+import 'package:knight_buddy/engine/engine_gate.dart';
+import 'package:knight_buddy/learning/profile_catch_up.dart';
+import 'package:knight_buddy/learning/profile_stats.dart';
+import 'package:knight_buddy/learning/game_profile.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 

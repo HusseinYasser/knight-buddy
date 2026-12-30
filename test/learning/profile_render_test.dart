@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:chess_mate/learning/profile_store.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

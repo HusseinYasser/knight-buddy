@@ -1,9 +1,9 @@
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/models/parsed_game.dart';
-import 'package:chess_mate/theme.dart';
-import 'package:chess_mate/widgets/board_badge.dart';
-import 'package:chess_mate/widgets/move_badge.dart';
-import 'package:chess_mate/widgets/move_quality_style.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/theme.dart';
+import 'package:knight_buddy/widgets/board_badge.dart';
+import 'package:knight_buddy/widgets/move_badge.dart';
+import 'package:knight_buddy/widgets/move_quality_style.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,7 +92,7 @@ void main() {
       shell.shootable(
         MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: chessMateTheme(),
+          theme: knightBuddyTheme(),
           home: Scaffold(
             body: Column(
               children: [

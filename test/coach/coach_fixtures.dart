@@ -1,6 +1,6 @@
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/coach/coach_request.dart';
-import 'package:chess_mate/engine/score.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/coach/coach_request.dart';
+import 'package:knight_buddy/engine/score.dart';
 import 'package:dartchess/dartchess.dart';
 
 const bg4Fen = 'r2k1b1r/pp1b1ppp/7n/8/2qn4/N6N/PP1P2PP/R1BKR3 b - - 3 14';
