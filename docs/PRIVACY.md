@@ -24,7 +24,7 @@ may read:
 | A player's list of months with games, and the games of the newest two | The username | When you connect an account or load a player's games. With a connected account, also when you open the app, pull down to refresh, look for new games, or come back to the app after a while |
 | A player's ratings (Rapid, Blitz, Bullet) | The username | When you connect an account, open the app with one connected, or pull down to refresh |
 | A player's public profile, for the title and the picture's address | The username | As above, and for **both players** when you open a game that came from chess.com |
-| The profile picture | The picture's address | When a picture is shown. It comes from the address chess.com gives, normally chess.com's own picture server |
+| The profile picture | The picture's address | When a picture is shown. Only from chess.com's own picture server, `images.chesscomfiles.com` |
 
 Like any website you visit, chess.com also sees your internet address (IP
 address). The requests for data carry the app's name (`KnightBuddy/0.1`), and

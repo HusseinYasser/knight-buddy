@@ -171,9 +171,21 @@ class ParsedGame {
         RegExp('960|fischer|wild', caseSensitive: false).hasMatch(variant);
   }
 
+  /// The longest text [ParsedGame.fromPgn] reads. A game with comments and
+  /// clocks is a few thousand characters; more than this would freeze the
+  /// screen.
+  static const maxLength = 500000;
+
+  /// The longest game, in half-moves. The longest serious game ever played had
+  /// 269 moves.
+  static const maxPlies = 1200;
+
+  static const tooLong = 'This is too long. Paste one game at a time.';
+
   /// Parses the first game in [pgn]. Throws [FormatException] on bad input,
   /// and for anything but standard chess.
   factory ParsedGame.fromPgn(String pgn) {
+    if (pgn.length > maxLength) throw const FormatException(tooLong);
     final game = PgnGame.parsePgn(_firstGame(pgn));
     final variant = game.headers['Variant'];
     if (_isVariant(variant)) {
@@ -191,6 +203,11 @@ class ParsedGame {
     final plies = <PlyInfo>[];
     var pos = start;
     for (final node in game.moves.mainline()) {
+      if (plies.length == maxPlies) {
+        throw const FormatException(
+          'Games of more than ${maxPlies ~/ 2} moves cannot be analyzed',
+        );
+      }
       final move = pos.parseSan(node.san);
       if (move == null) {
         throw FormatException(
