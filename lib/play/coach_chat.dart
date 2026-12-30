@@ -42,10 +42,7 @@ abstract final class CoachChat {
   }) {
     final mark = review.mark;
     final why = caption == null ? null : inMyWords(caption.text);
-    final generic =
-        why == null ||
-        why.startsWith('The engine prefers') ||
-        why.startsWith('The engine found');
+    final generic = why == null || caption!.vague;
     final does = bestDoes == null ? '.' : ': it $bestDoes.';
     final better = bestSan == null ? null : '$bestSan was better$does';
     final text = switch (review.quality) {

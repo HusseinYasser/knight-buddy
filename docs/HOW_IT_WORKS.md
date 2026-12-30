@@ -415,7 +415,19 @@ A serious mistake becomes a puzzle when there is one clear thing to find:
 
 - it cost at least 1.5 pawns (or involved a mate or a free piece), **and** at least
   15% winning chances,
-- you were not already more than 8 pawns ahead or more than 2 pawns behind.
+- you were not already more than 8 pawns ahead or more than 2 pawns behind,
+- the reason can be shown on the board: the better move wins something, or yours
+  loses something, or lets the opponent checkmate, within about three moves.
+
+The last rule leaves out moves that are only better for a deep reason. They stay in
+the game review.
+
+**The explanation** (`lib/coach/mistake_reason.dart`) follows the engine's two lines,
+the one after your move and the one after the better move, until nobody can win
+anything back, and counts the pieces: "After Nc5, Rxd5 wins your queen. Qc6 moves your
+queen out of danger." If the engine's score disagrees with that count by more than 1.5
+pawns, nothing is claimed. When the point of the better move only shows a few moves
+later, those moves are played on the board after you solve it.
 
 **Missed checkmates are an exception:** a missed checkmate in 1, 2 or 3 moves
 becomes a puzzle even if you were still winning easily afterwards.

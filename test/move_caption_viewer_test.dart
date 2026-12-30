@@ -52,7 +52,11 @@ void main() {
     await tap(tester, 'prev'); // 3.Bb5, White's blunder and a miss
     await tap(tester, 'prev'); // 2...Nc6, Black's blunder
     final text = textOf(tester, 'move-caption');
-    expect(text, 'The engine prefers Nf6 here.');
+    expect(
+      text,
+      'The game was about equal, and after Nc6 you are losing. '
+      'A better move was Nf6.',
+    );
     expect(text.toLowerCase(), isNot(contains('good')));
   });
 
@@ -78,7 +82,11 @@ void main() {
 
     gate.complete();
     await tester.pumpAndSettle();
-    expect(textOf(tester, 'move-caption'), 'The engine prefers Nf6 here.');
+    expect(
+      textOf(tester, 'move-caption'),
+      'The game was about equal, and after Nc6 your opponent is losing. '
+      'A better move was Nf6.',
+    );
   });
 
   testWidgets('a quiet move shows no caption at all', (tester) async {

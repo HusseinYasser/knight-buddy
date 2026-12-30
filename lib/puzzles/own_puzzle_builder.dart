@@ -26,6 +26,10 @@ enum PuzzleVerdict {
 
   /// The user was already lost with the best move too.
   alreadyLost,
+
+  /// Nothing on the board shows why the better move is better, so solving it
+  /// would teach nothing.
+  unexplained,
 }
 
 /// Tuning for [judgeMistake]. A puzzle must be one where the best move is
@@ -92,6 +96,7 @@ PuzzleVerdict judgeMistake(FlaggedMove m) {
     }
     if (before < PuzzleRules.alreadyLostCp) return PuzzleVerdict.alreadyLost;
   }
+  if (!shortMate && m.explained == false) return PuzzleVerdict.unexplained;
   return PuzzleVerdict.accepted;
 }
 
@@ -119,6 +124,7 @@ Puzzle? puzzleFromMistake(FlaggedMove m, {String? opponent, String? pgn}) {
     quality: m.quality,
     isMiss: m.isMiss,
     playedAt: m.timestamp,
+    mistake: m,
   );
 }
 

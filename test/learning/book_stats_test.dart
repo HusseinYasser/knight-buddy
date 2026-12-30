@@ -123,7 +123,7 @@ void main() {
     });
 
     test('a saved record keeps its schema; an old one is read as old', () {
-      expect(GameProfile.fromJson(record().toJson())!.schema, 5);
+      expect(GameProfile.fromJson(record().toJson())!.schema, 6);
       expect(GameProfile.fromJson(record(schema: 3).toJson())!.schema, 3);
       final old = record(schema: 2).toJson()..remove('sv');
       expect(GameProfile.fromJson(old)!.schema, 2);

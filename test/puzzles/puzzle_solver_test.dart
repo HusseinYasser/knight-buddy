@@ -1,3 +1,8 @@
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/learning/game_profile.dart';
+import 'package:knight_buddy/learning/mistake_tag.dart';
+import 'package:knight_buddy/puzzles/own_puzzle_builder.dart';
+import 'package:knight_buddy/puzzles/puzzle.dart';
 import 'package:knight_buddy/puzzles/puzzle_judge.dart';
 import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
 import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
@@ -49,6 +54,79 @@ void main() {
     expect(p.solved, isTrue);
     expect(p.box, 2);
     expect(p.streak, 1);
+  });
+
+  /// White missed a fork: 1.Nc7+ and then the rook on a8. 1.Na3 was played.
+  Puzzle fork() => puzzleFromMistake(
+    const FlaggedMove(
+      gameId: 'g',
+      ply: 41,
+      fenBefore: 'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1',
+      playedUci: 'b5a3',
+      bestUci: 'b5c7',
+      pv: ['b5c7', 'e8d7', 'c7a8'],
+      replyPv: ['a8a3'],
+      explained: true,
+      evalBeforeCp: 300,
+      evalLossCp: 900,
+      winLoss: 0.6,
+      quality: MoveQuality.blunder,
+      isMiss: false,
+      tags: [MistakeTag.missedFork],
+      phase: GamePhase.endgame,
+      color: Side.white,
+      timestamp: 1,
+    ),
+  )!;
+
+  testWidgets('a solved puzzle says why, and shows how it goes on', (t) async {
+    await open(t, PuzzleSolverScreen(puzzles: [fork()], judge: FakeJudge()));
+    await tapMove(t, 'b5c7');
+    expect(
+      findPlain('After Na3, Rxa3 wins your knight. Nc7+ wins a rook.'),
+      findsOneWidget,
+    );
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('2. Nxa8'), findsOneWidget);
+    // The moves can be stepped through, and the reason comes back.
+    await t.tap(key('puzzle-prev'));
+    await t.pump();
+    expect(find.text('1... Kd7'), findsWidgets);
+    await t.tap(key('puzzle-last'));
+    await t.pump();
+    expect(findPlainContaining('wins a rook'), findsOneWidget);
+  });
+
+  testWidgets('going on early stops the moves being shown', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [fork(), backRank()], judge: FakeJudge()),
+    );
+    await tapMove(t, 'b5c7');
+    await t.tap(key('puzzle-next'));
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text('White to move: find checkmate'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
+  });
+
+  testWidgets('the move from the game again: it says what is wrong with it', (
+    t,
+  ) async {
+    await open(
+      t,
+      PuzzleSolverScreen(
+        puzzles: [fork()],
+        judge: FakeJudge(answer: JudgeAnswer.wrong),
+      ),
+    );
+    await tapMove(t, 'b5a3');
+    expect(
+      findPlain(
+        'You played that in the game. After Na3, Rxa3 wins your knight.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('when the engine fails, a move is not called wrong and the try '

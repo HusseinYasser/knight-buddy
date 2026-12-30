@@ -3,9 +3,11 @@ import 'package:dartchess/dartchess.dart';
 import '../analysis/move_review.dart';
 import '../analysis/special_moves.dart';
 import '../engine/engine_session.dart';
+import '../engine/score.dart';
 import '../models/parsed_game.dart';
 import 'chess_facts.dart';
 import 'coach_request.dart';
+import 'mistake_reason.dart';
 import 'move_purpose.dart';
 import 'san_line.dart';
 
@@ -14,10 +16,13 @@ enum CaptionTone { praise, neutral, note, problem }
 
 /// A short, plain-English sentence or two about one move.
 class MoveCaption {
-  const MoveCaption(this.text, this.tone);
+  const MoveCaption(this.text, this.tone, {this.vague = false});
 
   final String text;
   final CaptionTone tone;
+
+  /// Says that a move was a mistake, but not what was wrong with it.
+  final bool vague;
 
   @override
   String toString() => '${tone.name}: $text';
@@ -29,7 +34,8 @@ class MoveCaption {
 /// Rules of the house:
 ///  * every claim is computed true in the position or comes from the engine
 ///    (a forced mate, the engine's reply). If nothing concrete is found it says
-///    "The engine prefers X here" and does not invent a reason;
+///    how the game changed ("You were winning, and after X ...") and does not
+///    invent a reason;
 ///  * a bad move is never praised: mistakes and blunders lead with the problem;
 ///  * the move's quality is read from the [MoveReview], never recomputed;
 ///  * no opening names, no engine numbers, no jargon.
@@ -75,7 +81,12 @@ class MoveCaptioner {
     final pv = reply == null || reply.lines.isEmpty
         ? const <String>[]
         : reply.lines.first.pv;
-    return fromRequest(request, replyUci: pv.isEmpty ? null : pv.first);
+    return fromRequest(
+      request,
+      replyUci: pv.isEmpty ? null : pv.first,
+      bestLine: evals[ply - 1]?.lines.firstOrNull?.pv ?? const [],
+      replyLine: pv,
+    );
   }
 
   /// A caption that only says what the move does (no review yet), or null for
@@ -91,13 +102,19 @@ class MoveCaptioner {
 
   /// The caption for a reviewed move, or null when there is nothing worth
   /// saying. [replyUci] is the engine's best reply to the move that was
-  /// played, when known.
+  /// played, when known. [bestLine] and [replyLine] are its lines from before
+  /// and after that move, for a reason that takes a few moves to see.
   ///
   /// Length: a best or good move gets one short sentence (two when a faster
   /// mate existed); an inaccuracy gets what it did and the better move; a
   /// mistake, blunder or miss gets at most two sentences (what went wrong,
   /// then the better move). Opponent moves are never praised.
-  MoveCaption? fromRequest(CoachRequest r, {String? replyUci}) {
+  MoveCaption? fromRequest(
+    CoachRequest r, {
+    String? replyUci,
+    List<String> bestLine = const [],
+    List<String> replyLine = const [],
+  }) {
     final ChessFacts facts;
     try {
       facts = ChessFacts.compute(r);
@@ -160,11 +177,32 @@ class MoveCaptioner {
         final reasons = _reasons(r, facts, names, replyUci, minCaptureValue: 3);
         final best = r.bestMoveSan;
         if (reasons.isEmpty) {
+          final why = MistakeReason.of(
+            fenBefore: r.fenBefore,
+            playedUci: r.playedUci,
+            bestLine: bestLine,
+            replyLine: replyLine,
+            cpBefore: scoreFor(r.scoreBefore, r.mover),
+            cpAfter: scoreFor(r.scoreAfter, r.mover),
+            you: you,
+          );
+          final concrete = why != null && why.concrete;
+          final better =
+              (concrete ? why.better(you: you) : null) ??
+              (best == null ? null : 'A better move was $best.');
+          final problem = concrete
+              ? why.problem(you: you)
+              : MistakeReason.standingText(
+                  r.playedSan,
+                  r.mover,
+                  r.bestWinChance,
+                  r.playedWinChance,
+                  you: you,
+                );
           return MoveCaption(
-            best == null
-                ? 'The engine found a stronger move here.'
-                : 'The engine prefers $best here.',
+            [problem, ?better].join(' '),
             CaptionTone.problem,
+            vague: !concrete,
           );
         }
         // At most two sentences: the problem, then the better move (or, if
@@ -176,6 +214,17 @@ class MoveCaptioner {
             : (reasons.length > 1 ? reasons[1] : null);
         return MoveCaption([first, ?second].join(' '), CaptionTone.problem);
     }
+  }
+
+  /// [score] in centipawns for [side], at most 1000 (a forced mate).
+  static int scoreFor(Score score, Side side) {
+    final mate = score.mate;
+    final white = mate == null
+        ? score.cp!.clamp(-1000, 1000)
+        : (mate == 0 ? score.winner == Side.white : mate > 0)
+        ? 1000
+        : -1000;
+    return side == Side.white ? white : -white;
   }
 
   /// Why your move is great or brilliant, in one sentence that the engine's
