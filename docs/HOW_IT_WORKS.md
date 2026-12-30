@@ -447,6 +447,8 @@ the hanging-piece theme. The table is `tagThemes` in `lib/puzzles/puzzle_theme.d
 
 ### Looking back at a puzzle (`lib/screens/puzzle_solver_screen.dart`)
 
+The coach talks above the board, where your hand does not cover the message.
+
 The arrows under the board step back and forward through the moves played so far,
 without changing the puzzle. Once it is solved, or you have seen the solution, two
 more buttons appear: **Analyze** opens the puzzle's moves on the game screen, so you
