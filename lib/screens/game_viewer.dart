@@ -741,7 +741,8 @@ class _GameViewerState extends State<GameViewer> {
     // account's own games, the ones that count in the profile.
     final own =
         widget.fromChessCom &&
-        userSideFor(_game, username: _session?.username) == side;
+        userSideFor(_game, username: _session?.username) == side &&
+        (_session?.profile.contains(profile.id) ?? false);
     final puzzles = own ? ownPuzzles([profile]) : const <Puzzle>[];
     showModalBottomSheet<void>(
       context: context,
@@ -751,6 +752,7 @@ class _GameViewerState extends State<GameViewer> {
       builder: (sheetContext) => TakeawaySheet(
         takeaway: takeaway,
         mover: side,
+        player: _nameOf(side),
         costliestLabel: costliest == null ? null : _label(costliest.ply),
         costliestText: costliest == null
             ? null
@@ -771,6 +773,7 @@ class _GameViewerState extends State<GameViewer> {
                     builder: (_) => PuzzleSolverScreen(
                       puzzles: puzzles,
                       title: 'From this game',
+                      doneLabel: 'Back to the game',
                     ),
                   ),
                 );

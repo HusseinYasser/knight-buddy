@@ -180,6 +180,7 @@ void main() {
 
       final viewer = t.widget<GameViewer>(find.byType(GameViewer));
       expect(viewer.isPuzzle, isTrue);
+      expect(find.text('Game takeaway'), findsNothing);
       expect(viewer.initialIndex, black ? 0 : 1);
       expect(viewer.game.startFen, puzzle.fen);
       expect(viewer.game.plies.length, black ? 1 : 3);

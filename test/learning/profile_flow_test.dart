@@ -103,6 +103,46 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(PuzzleSolverScreen), findsOneWidget);
       expect(find.text('Puzzle 1 of $count'), findsOneWidget);
+      expect(
+        t.widget<PuzzleSolverScreen>(find.byType(PuzzleSolverScreen)).doneLabel,
+        'Back to the game',
+      );
+    });
+
+    Future<void> openTakeaway(WidgetTester t) async {
+      await t.longPress(find.byKey(const Key('next')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('next-flag')));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('the opponent\'s mistakes are never your puzzles', (t) async {
+      await open(t, user: 'TestPlayerTwo', orientation: Side.white);
+      await openTakeaway(t);
+      expect(find.text('For testopponent'), findsOneWidget);
+      expect(find.byKey(const Key('takeaway-practice')), findsNothing);
+    });
+
+    testWidgets('a game the profile does not keep has no practice', (t) async {
+      final store = await open(t, user: 'TestPlayerTwo');
+      await store.clear();
+      await openTakeaway(t);
+      expect(find.text('For TestPlayerTwo'), findsOneWidget);
+      expect(find.byKey(const Key('takeaway-practice')), findsNothing);
+    });
+
+    testWidgets('a quick second tap does not press practice', (t) async {
+      shell.phone(t, const Size(390, 844));
+      await open(t, user: 'TestPlayerTwo');
+      await t.longPress(find.byKey(const Key('next')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('next-flag')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 200));
+      await t.tapAt(t.getCenter(find.byKey(const Key('takeaway-practice'))));
+      await t.pumpAndSettle();
+      expect(find.byType(PuzzleSolverScreen), findsNothing);
+      expect(find.byKey(const Key('takeaway')), findsOneWidget);
     });
 
     testWidgets('a pasted game is analyzed but never counted', (t) async {

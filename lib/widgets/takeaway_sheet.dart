@@ -15,6 +15,7 @@ class TakeawaySheet extends StatelessWidget {
     super.key,
     required this.takeaway,
     required this.mover,
+    this.player,
     this.costliestLabel,
     this.costliestText,
     this.onShowMove,
@@ -26,6 +27,9 @@ class TakeawaySheet extends StatelessWidget {
 
   /// The side the lesson is for.
   final Side mover;
+
+  /// Their name, so a flipped board is never mistaken for one's own lesson.
+  final String? player;
 
   /// "16. Qxg7", and what was wrong with it.
   final String? costliestLabel;
@@ -42,7 +46,10 @@ class TakeawaySheet extends StatelessWidget {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    return SafeArea(
+    // Until the sheet is up, a second quick tap must not press what slides in
+    // under the finger.
+    final opening = ModalRoute.of(context)?.animation;
+    final content = SafeArea(
       child: SingleChildScrollView(
         key: const Key('takeaway'),
         padding: const EdgeInsets.fromLTRB(
@@ -59,7 +66,7 @@ class TakeawaySheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CoachAvatar(
-                  mood: takeaway.mistakes == 0
+                  mood: takeaway.costliest == null && !takeaway.tooShort
                       ? CoachMood.celebrating
                       : CoachMood.normal,
                   size: 64,
@@ -69,6 +76,14 @@ class TakeawaySheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (player case final name?)
+                        Text(
+                          'For $name',
+                          key: const Key('takeaway-player'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: muted,
+                        ),
                       Text(
                         takeaway.title,
                         key: const Key('takeaway-title'),
@@ -90,38 +105,46 @@ class TakeawaySheet extends StatelessWidget {
             if (costliestLabel case final label?) ...[
               const SizedBox(height: Space.lg),
               LookCard(
-                child: InkWell(
-                  key: const Key('takeaway-move'),
-                  onTap: onShowMove,
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.md),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Most costly move', style: muted),
-                              SanText(
-                                label,
-                                mover: mover,
-                                // Not the comic font: it writes e5 as E5.
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              if (costliestText case final text?)
-                                SanText(
-                                  text,
-                                  mover: mover,
-                                  textKey: const Key('takeaway-why'),
+                child: Semantics(
+                  button: true,
+                  child: InkWell(
+                    key: const Key('takeaway-move'),
+                    onTap: onShowMove,
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.md),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  takeaway.mistakes == 0
+                                      ? 'The move'
+                                      : 'Most costly move',
                                   style: muted,
                                 ),
-                            ],
+                                SanText(
+                                  label,
+                                  mover: mover,
+                                  // Not the comic font: it writes e5 as E5.
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (costliestText case final text?)
+                                  SanText(
+                                    text,
+                                    mover: mover,
+                                    textKey: const Key('takeaway-why'),
+                                    style: muted,
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: look.muted),
-                      ],
+                          Icon(Icons.chevron_right_rounded, color: look.muted),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -143,6 +166,13 @@ class TakeawaySheet extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (opening == null) return content;
+    return AnimatedBuilder(
+      animation: opening,
+      builder: (_, child) =>
+          AbsorbPointer(absorbing: !opening.isCompleted, child: child),
+      child: content,
     );
   }
 }

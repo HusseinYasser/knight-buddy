@@ -318,12 +318,14 @@ unless there is nothing else.
 
 When no mistake is left ahead in a review, the big button becomes **Game takeaway**.
 It names one lesson: the kind of mistake that lost the most winning chances in that
-game, how often it happened, and a habit that helps. A mistake counts for a lesson by
-its type above, or when the engine's line wins or loses pieces within two moves.
+game, how often it happened, and a habit that helps. Each mistake
+counts for one lesson only: a checkmate within three moves, else the pieces it lost, else
+the pieces it could have won, within two moves. What the move played won as well does not
+count, and the same piece left hanging move after move counts once.
 
 A lesson must have happened twice, or explain the most costly move. Otherwise the coach
-gives no lesson and only shows that move. Practice uses the same rules as every puzzle
-from your mistakes, and only in the connected account's own chess.com games.
+gives no lesson and only shows that move. The card names the player it is for. Practice uses the same rules as every puzzle
+from your mistakes, and only in the connected account's own chess.com games that the profile keeps.
 
 ---
 
