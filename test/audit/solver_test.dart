@@ -1,8 +1,8 @@
-import 'package:chess_mate/engine/engine_gate.dart';
-import 'package:chess_mate/engine/engine_scope.dart';
-import 'package:chess_mate/puzzles/puzzle.dart';
-import 'package:chess_mate/screens/game_viewer.dart';
-import 'package:chess_mate/screens/puzzle_solver_screen.dart';
+import 'package:knight_buddy/engine/engine_gate.dart';
+import 'package:knight_buddy/engine/engine_scope.dart';
+import 'package:knight_buddy/puzzles/puzzle.dart';
+import 'package:knight_buddy/screens/game_viewer.dart';
+import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

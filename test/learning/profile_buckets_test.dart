@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/game_profile.dart';
-import 'package:chess_mate/learning/profile_buckets.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/game_profile.dart';
+import 'package:knight_buddy/learning/profile_buckets.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

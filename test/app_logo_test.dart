@@ -1,6 +1,6 @@
 import 'dart:io' as io;
 
-import 'package:chess_mate/widgets/app_logo.dart';
+import 'package:knight_buddy/widgets/app_logo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

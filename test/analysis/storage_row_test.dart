@@ -1,7 +1,7 @@
-import 'package:chess_mate/analysis/analysis_cache.dart';
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/models/parsed_game.dart';
-import 'package:chess_mate/screens/more_screen.dart' show formatBytes;
+import 'package:knight_buddy/analysis/analysis_cache.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/screens/more_screen.dart' show formatBytes;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

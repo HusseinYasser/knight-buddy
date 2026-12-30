@@ -1,11 +1,11 @@
-import 'package:chess_mate/learning/mistake_tag.dart';
-import 'package:chess_mate/learning/profile_stats.dart';
-import 'package:chess_mate/puzzles/library_level.dart';
-import 'package:chess_mate/puzzles/puzzle.dart';
-import 'package:chess_mate/puzzles/puzzle_library.dart';
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
-import 'package:chess_mate/puzzles/puzzle_run.dart';
-import 'package:chess_mate/puzzles/puzzle_theme.dart';
+import 'package:knight_buddy/learning/mistake_tag.dart';
+import 'package:knight_buddy/learning/profile_stats.dart';
+import 'package:knight_buddy/puzzles/library_level.dart';
+import 'package:knight_buddy/puzzles/puzzle.dart';
+import 'package:knight_buddy/puzzles/puzzle_library.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/puzzles/puzzle_run.dart';
+import 'package:knight_buddy/puzzles/puzzle_theme.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

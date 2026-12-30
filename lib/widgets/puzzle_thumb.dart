@@ -22,7 +22,7 @@ class PuzzleThumb extends StatelessWidget {
         orientation: puzzle.side,
         fen: puzzle.fen,
         settings: StaticChessboardSettings(
-          colorScheme: chessMateBoard,
+          colorScheme: knightBuddyBoard,
           pieceAssets: pieceSetNotifier.value.assets,
           enableCoordinates: false,
         ),

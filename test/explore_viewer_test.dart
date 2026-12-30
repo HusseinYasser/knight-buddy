@@ -1,9 +1,9 @@
-import 'package:chess_mate/analysis/analysis_cache.dart';
-import 'package:chess_mate/analysis/analysis_cache_scope.dart';
-import 'package:chess_mate/engine/engine_scope.dart';
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/models/parsed_game.dart';
-import 'package:chess_mate/screens/game_viewer.dart';
+import 'package:knight_buddy/analysis/analysis_cache.dart';
+import 'package:knight_buddy/analysis/analysis_cache_scope.dart';
+import 'package:knight_buddy/engine/engine_scope.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/screens/game_viewer.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';

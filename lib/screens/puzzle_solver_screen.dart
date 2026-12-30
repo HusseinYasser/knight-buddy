@@ -657,7 +657,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                           onMove: _onMove,
                           shapes: _back == null ? _shapes : const {},
                           settings: ChessboardSettings(
-                            colorScheme: chessMateBoard,
+                            colorScheme: knightBuddyBoard,
                             pieceAssets: pieceSetNotifier.value.assets,
                             enableCoordinates: true,
                             enablePremoves: false,

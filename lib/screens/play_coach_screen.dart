@@ -305,7 +305,7 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
                             orientation: _user,
                             onMove: _onMove,
                             settings: ChessboardSettings(
-                              colorScheme: chessMateBoard,
+                              colorScheme: knightBuddyBoard,
                               pieceAssets: pieceSetNotifier.value.assets,
                               enableCoordinates: true,
                               enablePremoves: false,

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:chess_mate/engine/uci_engine.dart';
+import 'package:knight_buddy/engine/uci_engine.dart';
 
 /// Real Stockfish answers, kept in a file so the pictures can be taken again
 /// without Stockfish and always look the same.

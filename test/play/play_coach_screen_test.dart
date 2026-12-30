@@ -1,13 +1,13 @@
 import 'dart:math';
 
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/engine/engine_scope.dart';
-import 'package:chess_mate/engine/uci_engine.dart';
-import 'package:chess_mate/play/coach_level.dart';
-import 'package:chess_mate/screens/game_viewer.dart';
-import 'package:chess_mate/screens/play_coach_screen.dart';
-import 'package:chess_mate/theme.dart';
-import 'package:chess_mate/widgets/coach_says.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/engine/engine_scope.dart';
+import 'package:knight_buddy/engine/uci_engine.dart';
+import 'package:knight_buddy/play/coach_level.dart';
+import 'package:knight_buddy/screens/game_viewer.dart';
+import 'package:knight_buddy/screens/play_coach_screen.dart';
+import 'package:knight_buddy/theme.dart';
+import 'package:knight_buddy/widgets/coach_says.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +41,7 @@ void main() {
           child: EngineScope(
             startEngine: start,
             child: MaterialApp(
-              theme: chessMateTheme(),
+              theme: knightBuddyTheme(),
               debugShowCheckedModeBanner: false,
               home: Builder(
                 builder: (context) => Center(

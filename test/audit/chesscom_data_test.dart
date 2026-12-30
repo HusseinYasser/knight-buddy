@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:chess_mate/engine/uci_engine.dart';
-import 'package:chess_mate/learning/game_index.dart';
-import 'package:chess_mate/learning/profile_catch_up.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/models/chesscom_game.dart';
-import 'package:chess_mate/screens/chesscom_screen.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
+import 'package:knight_buddy/engine/uci_engine.dart';
+import 'package:knight_buddy/learning/game_index.dart';
+import 'package:knight_buddy/learning/profile_catch_up.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/models/chesscom_game.dart';
+import 'package:knight_buddy/screens/chesscom_screen.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

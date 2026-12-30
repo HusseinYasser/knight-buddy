@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../look.dart';
 
-/// One tab of the [ChessMateNavBar].
+/// One tab of the [KnightBuddyNavBar].
 class NavItem {
   const NavItem({
     required this.keyName,
@@ -22,8 +22,8 @@ class NavItem {
 
 /// The bottom navigation bar: the open tab sits in a yellow ink box. A light
 /// haptic tick when the tab changes.
-class ChessMateNavBar extends StatelessWidget {
-  const ChessMateNavBar({
+class KnightBuddyNavBar extends StatelessWidget {
+  const KnightBuddyNavBar({
     super.key,
     required this.items,
     required this.currentIndex,

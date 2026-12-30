@@ -1,4 +1,4 @@
-name: chess_mate
+name: knight_buddy
 description: "Learn chess from your own games: game reviews, puzzles and practice games."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.

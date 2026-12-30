@@ -1,8 +1,8 @@
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/screens/chesscom_screen.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
-import 'package:chess_mate/theme.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/screens/chesscom_screen.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
+import 'package:knight_buddy/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,7 +24,7 @@ void main() {
         SessionScope(
           session: session,
           child: MaterialApp(
-            theme: chessMateTheme(),
+            theme: knightBuddyTheme(),
             home: ChessComScreen(
               client: ChessComClient(httpClient: fakeTestUserChessCom()),
             ),

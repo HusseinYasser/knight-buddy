@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/widgets/coach_avatar.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/widgets/coach_avatar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

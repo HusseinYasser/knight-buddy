@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:chess_mate/data/sample_pgn.dart';
-import 'package:chess_mate/engine/engine_scope.dart';
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/data/sample_pgn.dart';
+import 'package:knight_buddy/engine/engine_scope.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:chessground/chessground.dart';
-import 'package:chess_mate/screens/game_viewer.dart';
-import 'package:chess_mate/widgets/move_badge.dart';
-import 'package:chess_mate/widgets/next_flag_button.dart';
+import 'package:knight_buddy/screens/game_viewer.dart';
+import 'package:knight_buddy/widgets/move_badge.dart';
+import 'package:knight_buddy/widgets/next_flag_button.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

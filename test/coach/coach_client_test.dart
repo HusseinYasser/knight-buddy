@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:chess_mate/coach/caching_coach_client.dart';
-import 'package:chess_mate/coach/coach_client.dart';
-import 'package:chess_mate/coach/coach_request.dart';
-import 'package:chess_mate/coach/fake_coach_client.dart';
+import 'package:knight_buddy/coach/caching_coach_client.dart';
+import 'package:knight_buddy/coach/coach_client.dart';
+import 'package:knight_buddy/coach/coach_request.dart';
+import 'package:knight_buddy/coach/fake_coach_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'coach_fixtures.dart';

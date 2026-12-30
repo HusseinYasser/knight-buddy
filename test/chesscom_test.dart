@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:chess_mate/engine/engine_scope.dart';
-import 'package:chess_mate/models/chesscom_game.dart';
-import 'package:chess_mate/screens/chesscom_screen.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
+import 'package:knight_buddy/engine/engine_scope.dart';
+import 'package:knight_buddy/models/chesscom_game.dart';
+import 'package:knight_buddy/screens/chesscom_screen.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,8 +1,8 @@
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/engine/engine_scope.dart';
-import 'package:chess_mate/models/parsed_game.dart';
-import 'package:chess_mate/screens/game_viewer.dart';
-import 'package:chess_mate/theme.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/engine/engine_scope.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/screens/game_viewer.dart';
+import 'package:knight_buddy/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +31,7 @@ void main() {
             startEngine: () async => realGameEngine(),
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
-              theme: chessMateTheme(),
+              theme: knightBuddyTheme(),
               home: GameViewer(game: ParsedGame.fromPgn(realGamePgn)),
             ),
           ),

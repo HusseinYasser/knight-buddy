@@ -1,4 +1,4 @@
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

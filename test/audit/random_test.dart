@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/main.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/main.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
@@ -84,7 +84,7 @@ void main() {
         'chesscom-user': ?(known ? 'alice' : null),
       });
       await t.pumpWidget(
-        ChessMateApp(
+        KnightBuddyApp(
           splashDuration: Duration.zero,
           startEngine: () async => _engine(r),
           session: AppSession(

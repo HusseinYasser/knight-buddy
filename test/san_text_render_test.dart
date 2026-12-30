@@ -1,8 +1,8 @@
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/coach/move_caption.dart';
-import 'package:chess_mate/theme.dart';
-import 'package:chess_mate/widgets/coach_dialogue.dart';
-import 'package:chess_mate/widgets/coach_says.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/coach/move_caption.dart';
+import 'package:knight_buddy/theme.dart';
+import 'package:knight_buddy/widgets/coach_dialogue.dart';
+import 'package:knight_buddy/widgets/coach_says.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +30,7 @@ void main() {
 
   Widget page(Widget child) => shell.shootable(
     MaterialApp(
-      theme: chessMateTheme(),
+      theme: knightBuddyTheme(),
       home: Scaffold(
         body: SafeArea(
           child: Padding(padding: const EdgeInsets.only(top: 40), child: child),

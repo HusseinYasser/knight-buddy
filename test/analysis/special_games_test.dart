@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:chess_mate/analysis/game_analysis_controller.dart';
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/engine/process_engine.dart';
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/analysis/game_analysis_controller.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/engine/process_engine.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../coach/real_game_fixture.dart';

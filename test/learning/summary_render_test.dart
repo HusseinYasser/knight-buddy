@@ -1,8 +1,8 @@
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/screens/time_class_summary_screen.dart';
-import 'package:chess_mate/theme.dart';
-import 'package:chess_mate/widgets/time_control_icons.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/screens/time_class_summary_screen.dart';
+import 'package:knight_buddy/theme.dart';
+import 'package:knight_buddy/widgets/time_control_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +30,7 @@ Future<Widget> screen(
         session: session,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: chessMateTheme(),
+          theme: knightBuddyTheme(),
           home: TimeClassSummaryScreen(initial: kind),
         ),
       ),

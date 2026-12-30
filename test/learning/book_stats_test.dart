@@ -1,8 +1,8 @@
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/analysis/opening_book_key.dart';
-import 'package:chess_mate/learning/game_profile.dart';
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/analysis/opening_book_key.dart';
+import 'package:knight_buddy/learning/game_profile.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 

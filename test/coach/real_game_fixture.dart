@@ -1,5 +1,5 @@
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/engine/score.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/engine/score.dart';
 
 /// A real casual game (the user playing Black), analyzed on a phone at depth
 /// 14: positions 0..29 are the start and the position after each of the 29

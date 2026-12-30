@@ -1,5 +1,5 @@
-import 'package:chess_mate/puzzles/puzzle.dart';
-import 'package:chess_mate/puzzles/puzzle_judge.dart';
+import 'package:knight_buddy/puzzles/puzzle.dart';
+import 'package:knight_buddy/puzzles/puzzle_judge.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

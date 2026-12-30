@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/main.dart';
-import 'package:chess_mate/puzzles/library_level.dart';
-import 'package:chess_mate/puzzles/puzzle.dart';
-import 'package:chess_mate/puzzles/puzzle_library.dart';
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
-import 'package:chess_mate/puzzles/puzzle_theme.dart';
-import 'package:chess_mate/screens/more_screen.dart';
-import 'package:chess_mate/screens/puzzle_solver_screen.dart';
-import 'package:chess_mate/screens/puzzles_screen.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/main.dart';
+import 'package:knight_buddy/puzzles/library_level.dart';
+import 'package:knight_buddy/puzzles/puzzle.dart';
+import 'package:knight_buddy/puzzles/puzzle_library.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/puzzles/puzzle_theme.dart';
+import 'package:knight_buddy/screens/more_screen.dart';
+import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
+import 'package:knight_buddy/screens/puzzles_screen.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +48,7 @@ AppSession sessionWith(
 
 Future<void> openTab(WidgetTester t, AppSession session) async {
   await t.pumpWidget(
-    ChessMateApp(
+    KnightBuddyApp(
       autoCatchUp: false,
       startEngine: () async => likeableEngine(),
       session: session,

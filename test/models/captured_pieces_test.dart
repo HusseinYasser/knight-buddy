@@ -1,6 +1,6 @@
-import 'package:chess_mate/data/sample_pgn.dart';
-import 'package:chess_mate/models/captured_pieces.dart';
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/data/sample_pgn.dart';
+import 'package:knight_buddy/models/captured_pieces.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

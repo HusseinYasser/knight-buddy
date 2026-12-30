@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/engine/engine_session.dart';
-import 'package:chess_mate/learning/game_index.dart';
-import 'package:chess_mate/learning/game_profile.dart';
-import 'package:chess_mate/models/chesscom_game.dart' show GameOutcome;
-import 'package:chess_mate/learning/mistake_tag.dart';
-import 'package:chess_mate/learning/profile_store.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/engine/engine_session.dart';
+import 'package:knight_buddy/learning/game_index.dart';
+import 'package:knight_buddy/learning/game_profile.dart';
+import 'package:knight_buddy/models/chesscom_game.dart' show GameOutcome;
+import 'package:knight_buddy/learning/mistake_tag.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

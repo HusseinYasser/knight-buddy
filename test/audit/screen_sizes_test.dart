@@ -1,19 +1,19 @@
 import 'dart:math';
 
-import 'package:chess_mate/engine/engine_scope.dart';
-import 'package:chess_mate/models/parsed_game.dart';
-import 'package:chess_mate/play/coach_level.dart';
-import 'package:chess_mate/puzzles/puzzle_judge.dart';
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/screens/game_viewer.dart';
-import 'package:chess_mate/screens/home_screen.dart';
-import 'package:chess_mate/screens/import_screen.dart';
-import 'package:chess_mate/screens/more_screen.dart';
-import 'package:chess_mate/screens/play_coach_screen.dart';
-import 'package:chess_mate/screens/play_setup_screen.dart';
-import 'package:chess_mate/screens/puzzle_solver_screen.dart';
-import 'package:chess_mate/theme.dart';
-import 'package:chess_mate/widgets/san_text.dart';
+import 'package:knight_buddy/engine/engine_scope.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/play/coach_level.dart';
+import 'package:knight_buddy/puzzles/puzzle_judge.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/screens/game_viewer.dart';
+import 'package:knight_buddy/screens/home_screen.dart';
+import 'package:knight_buddy/screens/import_screen.dart';
+import 'package:knight_buddy/screens/more_screen.dart';
+import 'package:knight_buddy/screens/play_coach_screen.dart';
+import 'package:knight_buddy/screens/play_setup_screen.dart';
+import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
+import 'package:knight_buddy/theme.dart';
+import 'package:knight_buddy/widgets/san_text.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,7 +61,7 @@ Future<void> _show(
       session: sessionWith(await populatedStore()),
       child: EngineScope(
         startEngine: () async => scriptedEngine(knightScript),
-        child: MaterialApp(theme: chessMateTheme(), home: screen),
+        child: MaterialApp(theme: knightBuddyTheme(), home: screen),
       ),
     ),
   );

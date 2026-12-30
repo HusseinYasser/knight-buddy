@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:chess_mate/widgets/piece_style.dart';
+import 'package:knight_buddy/widgets/piece_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

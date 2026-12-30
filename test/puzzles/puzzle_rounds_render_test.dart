@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/main.dart';
-import 'package:chess_mate/puzzles/puzzle_library.dart';
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
-import 'package:chess_mate/screens/puzzle_solver_screen.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/main.dart';
+import 'package:knight_buddy/puzzles/puzzle_library.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,7 +40,7 @@ void main() {
       );
       await t.pumpWidget(
         shell.shootable(
-          ChessMateApp(
+          KnightBuddyApp(
             autoCatchUp: false,
             startEngine: () async => likeableEngine(),
             session: session,

@@ -1,6 +1,6 @@
-import 'package:chess_mate/widgets/app_logo.dart';
-import 'package:chess_mate/widgets/board_theme.dart';
-import 'package:chess_mate/widgets/coach_dialogue.dart';
+import 'package:knight_buddy/widgets/app_logo.dart';
+import 'package:knight_buddy/widgets/board_theme.dart';
+import 'package:knight_buddy/widgets/coach_dialogue.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,7 +36,7 @@ void main() {
   });
 
   test('the board is white and blue', () {
-    expect(chessMateBoard.lightSquare, const Color(0xFFFFFFFF));
-    expect(chessMateBoard.darkSquare, const Color(0xFF5A9BEF));
+    expect(knightBuddyBoard.lightSquare, const Color(0xFFFFFFFF));
+    expect(knightBuddyBoard.darkSquare, const Color(0xFF5A9BEF));
   });
 }

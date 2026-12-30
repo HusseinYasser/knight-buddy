@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:chess_mate/analysis/opening_book.dart';
-import 'package:chess_mate/engine/uci_engine.dart';
-import 'package:chess_mate/play/coach_game_controller.dart';
-import 'package:chess_mate/play/coach_level.dart';
+import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/engine/uci_engine.dart';
+import 'package:knight_buddy/play/coach_game_controller.dart';
+import 'package:knight_buddy/play/coach_level.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

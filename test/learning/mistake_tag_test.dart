@@ -1,6 +1,6 @@
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/engine/score.dart';
-import 'package:chess_mate/learning/mistake_tag.dart';
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/engine/score.dart';
+import 'package:knight_buddy/learning/mistake_tag.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 

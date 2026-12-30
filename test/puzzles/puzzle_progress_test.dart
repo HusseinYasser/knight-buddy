@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:chess_mate/learning/mistake_tag.dart';
-import 'package:chess_mate/puzzles/puzzle.dart';
-import 'package:chess_mate/puzzles/puzzle_progress_store.dart';
-import 'package:chess_mate/puzzles/puzzle_queue.dart';
+import 'package:knight_buddy/learning/mistake_tag.dart';
+import 'package:knight_buddy/puzzles/puzzle.dart';
+import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/puzzles/puzzle_queue.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _day = DateTime(2026, 12, 18, 10);

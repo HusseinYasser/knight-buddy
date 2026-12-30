@@ -1,9 +1,9 @@
-import 'package:chess_mate/analysis/analysis_cache.dart';
-import 'package:chess_mate/analysis/game_analysis_controller.dart';
-import 'package:chess_mate/engine/engine_session.dart' show PositionEval;
-import 'package:chess_mate/analysis/move_review.dart';
-import 'package:chess_mate/engine/uci_engine.dart';
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/analysis/analysis_cache.dart';
+import 'package:knight_buddy/analysis/game_analysis_controller.dart';
+import 'package:knight_buddy/engine/engine_session.dart' show PositionEval;
+import 'package:knight_buddy/analysis/move_review.dart';
+import 'package:knight_buddy/engine/uci_engine.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../coach/real_game_fixture.dart';

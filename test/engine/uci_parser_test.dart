@@ -1,4 +1,4 @@
-import 'package:chess_mate/engine/uci_parser.dart';
+import 'package:knight_buddy/engine/uci_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -454,7 +454,7 @@ class _GameViewerState extends State<GameViewer> {
                               // a-h and 1-8 labels inside the squares; they follow the
                               // board orientation.
                               settings: ChessboardSettings(
-                                colorScheme: chessMateBoard,
+                                colorScheme: knightBuddyBoard,
                                 pieceAssets: pieceSetNotifier.value.assets,
                                 enableCoordinates: true,
                                 enablePremoves: false,

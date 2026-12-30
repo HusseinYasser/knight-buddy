@@ -1,12 +1,12 @@
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/main.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'engine/fake_engine.dart';
 
-Widget app() => ChessMateApp(
+Widget app() => KnightBuddyApp(
   autoCatchUp: false,
   startEngine: () async => likeableEngine(),
   splashDuration: Duration.zero,

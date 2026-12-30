@@ -12,7 +12,7 @@
 // sorted, so two runs give identical bytes.
 import 'dart:io' as io;
 
-import 'package:chess_mate/analysis/opening_book_key.dart';
+import 'package:knight_buddy/analysis/opening_book_key.dart';
 import 'package:dartchess/dartchess.dart';
 
 void main(List<String> args) {

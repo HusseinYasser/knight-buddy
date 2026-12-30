@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:chess_mate/data/app_session.dart';
-import 'package:chess_mate/learning/profile_store.dart';
-import 'package:chess_mate/main.dart';
-import 'package:chess_mate/screens/profile_screen.dart';
-import 'package:chess_mate/services/chesscom_client.dart';
-import 'package:chess_mate/widgets/coach_avatar.dart';
+import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/profile_store.dart';
+import 'package:knight_buddy/main.dart';
+import 'package:knight_buddy/screens/profile_screen.dart';
+import 'package:knight_buddy/services/chesscom_client.dart';
+import 'package:knight_buddy/widgets/coach_avatar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,7 +32,7 @@ Widget app(
   AppSession session, {
   bool realEngine = false,
   Future<void> Function()? gate,
-}) => ChessMateApp(
+}) => KnightBuddyApp(
   autoCatchUp: false,
   startEngine: () async =>
       realEngine ? realGameEngine(beforeGo: gate) : likeableEngine(),

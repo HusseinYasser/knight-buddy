@@ -1,5 +1,5 @@
-import 'package:chess_mate/analysis/game_analysis_controller.dart';
-import 'package:chess_mate/models/parsed_game.dart';
+import 'package:knight_buddy/analysis/game_analysis_controller.dart';
+import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../engine/fake_engine.dart';

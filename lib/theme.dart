@@ -20,7 +20,7 @@ const systemBars = SystemUiOverlayStyle(
 );
 
 /// The app's theme, built from [look].
-ThemeData chessMateTheme() {
+ThemeData knightBuddyTheme() {
   final colors =
       ColorScheme.fromSeed(
         seedColor: look.accent,

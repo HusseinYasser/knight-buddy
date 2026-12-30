@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:chess_mate/engine/uci_engine.dart';
+import 'package:knight_buddy/engine/uci_engine.dart';
 
 /// A scripted UCI engine for tests. Answers the handshake automatically and
 /// replies to `go` with whatever [onGo] returns for the current position.
