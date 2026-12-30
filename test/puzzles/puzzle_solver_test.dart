@@ -18,8 +18,12 @@ Finder key(String k) => find.byKey(Key(k));
 void main() {
   late PuzzleProgressStore store;
 
-  Future<void> open(WidgetTester t, PuzzleSolverScreen screen) async {
-    phone(t);
+  Future<void> open(
+    WidgetTester t,
+    PuzzleSolverScreen screen, {
+    Size size = const Size(390, 844),
+  }) async {
+    phone(t, size);
     store = PuzzleProgressStore(storage: MemoryPuzzleProgressStorage());
     await t.pumpWidget(host(puzzleSession(puzzles: store), screen));
     await t.pump();
@@ -78,6 +82,33 @@ void main() {
       timestamp: 1,
     ),
   )!;
+
+  for (final size in const [Size(411, 914), Size(360, 640), Size(740, 360)]) {
+    testWidgets('the coach is above the board, which never moves, on $size', (
+      t,
+    ) async {
+      await open(
+        t,
+        PuzzleSolverScreen(puzzles: [fork()], judge: FakeJudge()),
+        size: size,
+      );
+      Rect at(String k) => t.getRect(find.byKey(Key(k)));
+      final board = at('puzzle-board');
+      expect(at('coach-says').bottom, lessThanOrEqualTo(board.top));
+      expect(
+        at('coach-says').bottom,
+        lessThanOrEqualTo(at('puzzle-prompt').top),
+      );
+      expect(at('puzzle-hint').top, greaterThanOrEqualTo(board.top));
+
+      await tapMove(t, 'b5c7'); // a longer message
+      await t.pump(const Duration(seconds: 3));
+      expect(findPlainContaining('wins a rook'), findsOneWidget);
+      expect(at('puzzle-board'), board);
+      expect(t.takeException(), isNull);
+      expect(t.getSize(find.byType(PuzzleSolverScreen)), size);
+    });
+  }
 
   testWidgets('a solved puzzle says why, and shows how it goes on', (t) async {
     await open(t, PuzzleSolverScreen(puzzles: [fork()], judge: FakeJudge()));

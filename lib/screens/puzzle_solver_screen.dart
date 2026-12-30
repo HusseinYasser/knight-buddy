@@ -707,18 +707,41 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
               final boardSize = (constraints.maxHeight - fixed)
                   .clamp(120.0, constraints.maxWidth)
                   .toDouble();
-              // Room to spare goes above the board first, until the board sits
-              // in the middle of the screen.
+              // The coach has the room above the board: what is needed, and
+              // more of it until the board sits in the middle of the screen.
               final spare = constraints.maxHeight - fixed - boardSize;
               final middle =
                   (constraints.maxHeight - boardSize) / 2 -
                   _headerHeight -
                   _promptHeight;
-              final gap = spare <= 0 ? 0.0 : middle.clamp(0.0, spare);
+              // On a phone on its side there is less than that: the box
+              // takes the space between the rows too, and then shrinks.
+              final top = spare <= 0
+                  ? (_saysHeight + spare + Space.sm * 3).clamp(0.0, _saysHeight)
+                  : middle.clamp(_saysHeight, _saysHeight + spare);
               return Column(
                 children: [
                   _header(theme),
-                  SizedBox(height: gap),
+                  // The coach, where the player's hand does not cover it.
+                  SizedBox(
+                    height: top,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.lg,
+                        ),
+                        child: CoachSays(
+                          title: about?.title ?? _title,
+                          text: about?.text ?? _message,
+                          mood: about == null ? _mood : CoachMood.normal,
+                          mover: about?.mover ?? _puzzle.side,
+                          movesInTurn: about == null && _lineOfMoves,
+                          boxHeight: _saysHeight,
+                          maxLines: 4,
+                        ),
+                      ),
+                    ),
+                  ),
                   SizedBox(
                     height: _promptHeight,
                     child: Center(
@@ -781,24 +804,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.lg,
-                        ),
-                        child: CoachSays(
-                          title: about?.title ?? _title,
-                          text: about?.text ?? _message,
-                          mood: about == null ? _mood : CoachMood.normal,
-                          mover: about?.mover ?? _puzzle.side,
-                          movesInTurn: about == null && _lineOfMoves,
-                          boxHeight: _saysHeight,
-                          maxLines: 4,
-                        ),
-                      ),
-                    ),
-                  ),
+                  const Spacer(),
                   if (!wide)
                     SizedBox(height: _stepsHeight, child: _steps(theme)),
                   Padding(
