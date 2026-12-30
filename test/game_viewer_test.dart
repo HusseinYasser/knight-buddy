@@ -170,6 +170,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(text(tester, 'analysis-error'), contains('sudo apt install'));
+      // Nothing was looked at, so nothing is claimed.
+      expect(text(tester, 'flag-counter'), 'Not analyzed');
       // The board and move navigation still work without the engine.
       await tester.tap(find.byKey(const Key('next')));
       await tester.pump();

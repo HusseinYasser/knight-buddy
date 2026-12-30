@@ -63,9 +63,14 @@ String flagCounterText({
   required int total,
   required int position,
   required bool analyzing,
+  bool failed = false,
 }) => total > 0
     ? '$position of $total'
-    : (analyzing ? 'Analyzing…' : 'No ${filter.noun} found');
+    : analyzing
+    ? 'Analyzing…'
+    : failed
+    ? 'Not analyzed'
+    : 'No ${filter.noun} found';
 
 /// The contents of the Options sheet: what to look for, and the shortcuts to
 /// the first and last move.

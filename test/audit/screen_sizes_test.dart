@@ -61,7 +61,7 @@ Future<void> _show(
       session: sessionWith(await populatedStore()),
       child: EngineScope(
         startEngine: () async => scriptedEngine(knightScript),
-        child: MaterialApp(theme: knightBuddyTheme(), home: screen),
+        child: shootable(MaterialApp(theme: knightBuddyTheme(), home: screen)),
       ),
     ),
   );
@@ -89,6 +89,22 @@ void main() {
         });
       }
     }
+  }
+
+  for (final size in const [Size(640, 360), Size(740, 360), Size(568, 320)]) {
+    testWidgets('the review fits ${size.width}x${size.height} with the '
+        "phone's own bars", (t) async {
+      t.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      t.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+      await _show(t, _screens['game']!(), size, 1);
+      expect(
+        t.getRect(find.byKey(const Key('card-bottom'))).bottom,
+        lessThanOrEqualTo(size.height - 24),
+      );
+      await snapshot(t, 'review-side-${size.width.toInt()}');
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 30));
+    });
   }
 
   testWidgets('on a phone on its side the coach game can still be resigned', (

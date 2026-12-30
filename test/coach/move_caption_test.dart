@@ -672,4 +672,126 @@ void main() {
       }
     });
   });
+
+  group('a trade is not a win', () {
+    String text({
+      required String fen,
+      required String uci,
+      required String best,
+      required String bestSan,
+      required List<String> bestLine,
+      required List<String> replyLine,
+      required int cpBefore,
+      required int cpAfter,
+      MoveQuality quality = MoveQuality.mistake,
+    }) {
+      final pos = Chess.fromSetup(Setup.parseFen(fen));
+      final sign = pos.turn == Side.white ? 1 : -1;
+      return MoveCaptioner(you: pos.turn)
+          .fromRequest(
+            request(
+              fen: fen,
+              uci: uci,
+              san: pos.makeSan(parseUci(pos, uci)).$2,
+              quality: quality,
+              mover: pos.turn,
+              before: Score.cp(sign * cpBefore),
+              after: Score.cp(sign * cpAfter),
+              bestUci: best,
+              bestSan: bestSan,
+            ),
+            replyUci: replyLine.first,
+            bestLine: bestLine,
+            replyLine: replyLine,
+          )!
+          .text;
+    }
+
+    test('when the queen is taken back', () {
+      // Bxd8 Nxe3 takes both queens.
+      final t = text(
+        fen:
+            'r2qkb1r/pp1b1ppp/3p4/n1p3B1/4P1n1/2N1QN2/PPP2PPP/R3KB1R '
+            'w KQkq - 2 12',
+        uci: 'e3f4',
+        best: 'g5d8',
+        bestSan: 'Bxd8',
+        bestLine: ['g5d8', 'g4e3', 'd8a5', 'e3c2', 'e1d2', 'c2a1'],
+        replyLine: ['f7f6', 'g5h4', 'g7g5', 'f3g5', 'f8h6'],
+        cpBefore: 300,
+        cpAfter: 0,
+      );
+      expect(t, contains('Bxd8'));
+      expect(t, isNot(contains('won a queen')));
+    });
+
+    test('when the move played took the same piece', () {
+      final t = text(
+        fen: 'r1bqkbnr/p4ppp/2p5/4p3/B7/2N2n2/PPPP1PPP/R1BQK2R w KQkq - 0 8',
+        uci: 'g2f3',
+        best: 'd1f3',
+        bestSan: 'Qxf3',
+        bestLine: ['d1f3', 'c8d7', 'e1g1', 'd8f6', 'f3e3', 'g8h6', 'd2d4'],
+        replyLine: ['d8c7', 'd1e2', 'c8e6', 'a4b3', 'e6b3', 'a2b3', 'f8d6'],
+        cpBefore: 304,
+        cpAfter: 50,
+      );
+      expect(t, contains('Qxf3'));
+      expect(t, isNot(contains('won')));
+      expect(t, isNot(contains('wins')));
+    });
+
+    test('when a queen is offered for a queen', () {
+      // h6 Bxc7 hxg5.
+      final t = text(
+        fen:
+            'r1b2rk1/ppq3pp/4pn2/2p3Q1/2PpPB2/3P4/PP4PP/R1N1KB1R '
+            'b KQ - 4 16',
+        uci: 'h7h6',
+        best: 'c7b6',
+        bestSan: 'Qb6',
+        bestLine: ['c7b6', 'c1b3', 'e6e5', 'f4d2', 'f6g4', 'f1e2', 'h7h6'],
+        replyLine: ['f4c7', 'h6g5', 'c7d6', 'f8f7', 'f1e2', 'f6d7', 'e4e5'],
+        cpBefore: -316,
+        cpAfter: -500,
+      );
+      expect(t, isNot(contains('takes your queen')));
+      expect(t, isNot(contains('nothing protects')));
+    });
+
+    test('but a piece that is really won or lost is still named', () {
+      // d3 passes up Nxc5.
+      expect(
+        text(
+          fen:
+              'r2qk2r/pppb1ppp/2n2n2/1Bb5/N1Pp4/8/PP1P1PPP/RNBQ1RK1 '
+              'w kq - 2 9',
+          uci: 'd2d3',
+          best: 'a4c5',
+          bestSan: 'Nxc5',
+          bestLine: ['a4c5', 'c6e5', 'd1e2', 'e8g8', 'e2e5', 'c7c6'],
+          replyLine: ['c5e7', 'b1d2', 'a7a6', 'b5c6', 'd7c6', 'f1e1', 'e8g8'],
+          cpBefore: 478,
+          cpAfter: 50,
+        ),
+        contains('Nxc5 would have won an undefended bishop.'),
+      );
+      // Bc5 leaves the bishop to Nxc5.
+      expect(
+        text(
+          fen:
+              'r2qkb1r/pppb1ppp/2n2n2/1B6/N1Pp4/8/PP1P1PPP/RNBQ1RK1 '
+              'b kq - 1 8',
+          uci: 'f8c5',
+          best: 'a7a6',
+          bestSan: 'a6',
+          bestLine: ['a7a6', 'b5c6', 'd7c6', 'b2b3', 'f8e7', 'f1e1', 'e8g8'],
+          replyLine: ['a4c5', 'c6e5', 'd1e2', 'e8g8', 'e2e5', 'c7c6'],
+          cpBefore: 172,
+          cpAfter: -478,
+        ),
+        contains('This allows Nxc5, which takes your bishop.'),
+      );
+    });
+  });
 }

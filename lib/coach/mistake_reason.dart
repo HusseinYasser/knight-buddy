@@ -234,6 +234,12 @@ class MistakeReason {
         cpBefore < (100 * (material + wins.net) - _doubt).clamp(-900, 900)) {
       wins = null;
     }
+    // Nor is it a missed win when the move played took as much, and kept it.
+    if (wins != null && played is NormalMove) {
+      final taken = _taken(start, played);
+      final takenBack = reply is NormalMove && reply.to == played.to;
+      if (taken > 0 && wins.net <= taken && !takenBack) wins = null;
+    }
     final matesIn = best == null ? null : _mateIn(start, bestLine);
     if (matesIn != null) wins = null;
     final matedIn = reply == null ? null : _mateIn(after, replyLine);
@@ -285,6 +291,18 @@ class MistakeReason {
 
   /// How far the engine's score may be from the count of the pieces.
   static const _doubt = 150;
+
+  /// What [move] takes, in points.
+  static int _taken(Position pos, NormalMove move) {
+    final target = pos.board.pieceAt(move.to);
+    if (target != null) {
+      return target.color == pos.turn ? 0 : pieceValue(target.role);
+    }
+    final enPassant =
+        pos.board.roleAt(move.from) == Role.pawn &&
+        move.from.file != move.to.file;
+    return enPassant ? 1 : 0;
+  }
 
   static int _points(Position pos, Side side) {
     var n = 0;

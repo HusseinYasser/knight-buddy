@@ -152,6 +152,10 @@ void main() {
         find.text("Pasted games aren't added to your profile."),
         findsOneWidget,
       );
+      // The note leaves the buttons free.
+      for (final key in ['options', 'next-flag', 'prev', 'next']) {
+        expect(find.byKey(Key(key)).hitTestable(), findsOneWidget, reason: key);
+      }
     });
 
     testWidgets('a game the connected user did not play is not recorded', (
