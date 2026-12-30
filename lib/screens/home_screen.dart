@@ -388,6 +388,7 @@ class _AvatarChip extends StatelessWidget {
                     avatarUrl!,
                     width: 36,
                     height: 36,
+                    cacheHeight: pictureHeight(context, 36),
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => fallback,
                   ),

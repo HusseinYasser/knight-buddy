@@ -32,16 +32,41 @@ class ChessComClient {
 
   final http.Client _http;
 
+  /// [username] as it goes into an address: only what chess.com allows in a
+  /// name, so nothing typed can lead to another page.
+  static String _checked(String username) {
+    final name = username.trim().toLowerCase();
+    if (name.isEmpty) {
+      throw const ChessComException('Enter a chess.com username');
+    }
+    if (!RegExp(r'^[a-z0-9_-]{1,50}$').hasMatch(name)) {
+      throw const ChessComException(
+        'A chess.com username has only letters, numbers, - and _',
+      );
+    }
+    return name;
+  }
+
+  /// A link to a month of games. Links come from chess.com's reply, and only
+  /// those that lead back to its API are followed.
+  static Uri _archive(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != _host ||
+        !uri.path.startsWith('/pub/player/')) {
+      throw _unexpected;
+    }
+    return uri;
+  }
+
   /// Fetches the player's games from their most recent [months] monthly
   /// archives, newest first. Variants and games without a PGN are skipped.
   Future<List<ChessComGame>> fetchRecentGames(
     String username, {
     int months = 2,
   }) async {
-    final name = username.trim().toLowerCase();
-    if (name.isEmpty) {
-      throw const ChessComException('Enter a chess.com username');
-    }
+    final name = _checked(username);
 
     final archives = await _getJson(
       Uri.https(_host, '/pub/player/$name/games/archives'),
@@ -51,17 +76,14 @@ class ChessComClient {
     if (listed is! List?) throw _unexpected;
     final urls = [
       for (final url in listed ?? const [])
-        if (url is String) url else throw _unexpected,
+        if (url is String) _archive(url) else throw _unexpected,
     ];
     if (urls.isEmpty) return const [];
 
     final games = <ChessComGame>[];
     // Archive URLs are chronological; take the last [months] and newest first.
     for (final url in urls.reversed.take(months)) {
-      final month = await _getJson(
-        Uri.parse(url),
-        notFound: 'Game archive not found',
-      );
+      final month = await _getJson(url, notFound: 'Game archive not found');
       final listed = month['games'];
       if (listed is! List?) throw _unexpected;
       for (final g in listed ?? const []) {
@@ -75,10 +97,7 @@ class ChessComClient {
 
   /// Fetches a player's public profile (avatar, title, name).
   Future<ChessComProfile> fetchProfile(String username) async {
-    final name = username.trim().toLowerCase();
-    if (name.isEmpty) {
-      throw const ChessComException('Enter a chess.com username');
-    }
+    final name = _checked(username);
     final json = await _getJson(
       Uri.https(_host, '/pub/player/$name'),
       notFound: 'No chess.com user named "$username"',
@@ -88,10 +107,7 @@ class ChessComClient {
 
   /// Fetches a player's current ratings (rapid, blitz, bullet).
   Future<ChessComStats> fetchStats(String username) async {
-    final name = username.trim().toLowerCase();
-    if (name.isEmpty) {
-      throw const ChessComException('Enter a chess.com username');
-    }
+    final name = _checked(username);
     final json = await _getJson(
       Uri.https(_host, '/pub/player/$name/stats'),
       notFound: 'No chess.com user named "$username"',

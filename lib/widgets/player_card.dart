@@ -131,6 +131,7 @@ class _Avatar extends StatelessWidget {
               key: const Key('avatar-image'),
               width: PlayerCard.avatarWidth,
               height: PlayerCard.avatarHeight,
+              cacheHeight: pictureHeight(context, PlayerCard.avatarHeight),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => placeholder,
             ),

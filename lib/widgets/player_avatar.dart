@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+/// How many pixels tall a picture shown at [height] has to be decoded: a huge
+/// one must not fill the phone's memory.
+int pictureHeight(BuildContext context, double height) =>
+    (height * MediaQuery.devicePixelRatioOf(context)).ceil();
+
 /// The picture for a player who has none: a light gray tile with a two-tone
 /// gray pawn, in the spirit of the default avatar on chess.com's player rows.
 /// The pawn is drawn here from scratch.

@@ -34,9 +34,19 @@ class _ImportScreenState extends State<ImportScreen> {
     }
   }
 
+  /// Whether [text] is short enough to show; says so when it is not. Checked
+  /// before it reaches the text field, which would freeze on it.
+  bool _fits(String text) {
+    final fits = text.length <= ParsedGame.maxLength;
+    setState(() => _error = fits ? null : ParsedGame.tooLong);
+    return fits;
+  }
+
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (data?.text != null) _controller.text = data!.text!;
+    final text = data?.text;
+    if (text == null || !mounted) return;
+    if (_fits(text)) _controller.text = text;
   }
 
   @override
@@ -52,6 +62,11 @@ class _ImportScreenState extends State<ImportScreen> {
               child: TextField(
                 key: const Key('pgn-input'),
                 controller: _controller,
+                inputFormatters: [
+                  TextInputFormatter.withFunction(
+                    (before, after) => _fits(after.text) ? after : before,
+                  ),
+                ],
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
