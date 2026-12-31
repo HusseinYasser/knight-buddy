@@ -20,14 +20,20 @@ String puzzleTask(Puzzle p) {
 /// library puzzle does not say how long it is.
 bool _several(Puzzle p) => p.source == PuzzleSource.own && p.userMoves > 1;
 
-/// The line above the board: who is to move, and what to find.
-String puzzlePrompt(Puzzle p) {
+/// The line above the board: who is to move, and what to find, after [found] of
+/// the user's moves.
+String puzzlePrompt(Puzzle p, {int found = 0}) {
   final side = p.side == Side.white ? 'White to move' : 'Black to move';
-  final what = p.mateIn == null
-      ? (_several(p)
-            ? 'find the best ${p.userMoves} moves'
-            : 'find the best move')
-      : (p.mateIn == 1 ? 'find checkmate' : 'find checkmate in ${p.mateIn}');
+  final left = p.userMoves - found;
+  final mate = p.mateIn == null ? null : p.mateIn! - found;
+  final what = switch (mate) {
+    null when _several(p) && found > 0 =>
+      left == 1 ? '1 more move to find' : '$left more moves to find',
+    null when _several(p) => 'find the best $left moves',
+    null => 'find the best move',
+    1 => 'find checkmate',
+    _ => 'find checkmate in $mate',
+  };
   return '$side: $what';
 }
 

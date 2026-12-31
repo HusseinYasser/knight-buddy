@@ -152,8 +152,10 @@ void main() {
     expect(store.progressOf('g#41').isNew, isTrue);
     await t.pump(const Duration(milliseconds: 700));
     expect(find.text('Your move again.'), findsOneWidget);
+    expect(find.text('White to move: 1 more move to find'), findsOneWidget);
     await tapMove(t, 'c7a8');
     expect(find.text('Solved!'), findsOneWidget);
+    expect(find.text('White to move: find the best 2 moves'), findsOneWidget);
     expect(
       findPlain('After Na3, Rxa3 wins your knight. Nc7+ wins a rook.'),
       findsOneWidget,
@@ -247,6 +249,27 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('castling again as in the game: the coach says so', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(
+        puzzles: const [
+          Puzzle(
+            id: 'g#7',
+            fen: '4k3/8/8/8/8/8/4P3/4K2R w K - 0 1',
+            solution: ['h1h8'],
+            source: PuzzleSource.own,
+            playedUci: 'e1h1',
+          ),
+        ],
+        judge: FakeJudge(answer: JudgeAnswer.wrong),
+      ),
+    );
+    await tapMove(t, 'e1g1');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(findPlainContaining('what you played in the game'), findsOneWidget);
   });
 
   testWidgets('later in the line, its squares are just another move', (

@@ -352,7 +352,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
 
   /// The move from the game, tried again: what is wrong with it.
   String? _sameAsInGame(Move move) {
-    if (_run.line.isNotEmpty || move.uci != _puzzle.playedUci) return null;
+    if (!_run.isMoveFromGame(move)) return null;
     final reason = _reason;
     if (reason == null || (reason.loses == null && reason.matedIn == null)) {
       return 'That is what you played in the game. Look for something better.';
@@ -362,7 +362,8 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
   }
 
   /// Plays what is left of the engine's line after the solution, when its point
-  /// only shows then (the opponent's last reply, for example). They can be stepped through afterwards.
+  /// only shows then: taking back, for example. The moves can be stepped
+  /// through afterwards.
   Future<void> _playFollowUp() async {
     if (_puzzle.mateIn != null) return;
     final found = _puzzle.solution.length - 1;
@@ -680,7 +681,10 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                     height: _promptHeight,
                     child: Center(
                       child: Text(
-                        puzzlePrompt(_puzzle),
+                        puzzlePrompt(
+                          _puzzle,
+                          found: done ? 0 : _run.foundMoves,
+                        ),
                         key: const Key('puzzle-prompt'),
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: Palette.text,

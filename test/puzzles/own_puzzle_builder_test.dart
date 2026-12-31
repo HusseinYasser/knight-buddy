@@ -230,9 +230,12 @@ void main() {
 
     test('three moves at most', () {
       const fen =
-          'rnbqkb1r/pppp2pp/3P2n1/5p2/5P2/2P5/PP4PP/RNBQKBNR w KQkq - 1 8';
-      const line = ['d1e2', 'e8f7', 'e2c4', 'f7e8', 'd6c7'];
-      expect(solution(fen, line, played: 'd1d3', cp: 100), line);
+          'r3k2r/1pq2pp1/p1bb1n2/3pN3/P3P2p/2BP3P/2P1QPP1/RN2R1K1 w kq - 0 21';
+      const line = ['e5c6', 'd5e4', 'c3f6', 'g7f6', 'e2e4'];
+      expect(
+        solution(fen, [...line, 'e8f8', 'c6d4'], played: 'g1f1', cp: 458),
+        line,
+      );
     });
 
     test('a pawn that promotes', () {
@@ -262,6 +265,35 @@ void main() {
       )!;
       expect(p.solution, ['b5c7', 'e8d7', 'c7a8']);
       expect(p.mistake!.reason!.followUp, ['e8d7', 'c7a8', 'h8a8']);
+    });
+
+    test('winning one pawn is not played out', () {
+      expect(
+        solution(
+          '8/8/p7/1p3k2/P2Pb2p/1P1pR3/5P2/6K1 w - - 2 53',
+          ['f2f3', 'e4d5', 'e3d3', 'b5b4', 'a4a5', 'f5g5', 'g1h2'],
+          played: 'e3e1',
+          cp: 257,
+        ),
+        ['f2f3'],
+      );
+    });
+
+    test('taking back at the end is shown, not asked for', () {
+      final p = puzzleFromMistake(
+        flagged(
+          fen: 'r2q1rk1/2p1bppp/p7/n3p3/8/1BPP1b1P/P4PP1/R1BQ1RK1 w - - 0 15',
+          played: 'c1b2',
+          best: 'd1f3',
+          pv: const ['d1f3', 'a5b3', 'a2b3', 'c7c5', 'f1e1', 'd8d6', 'f3f5'],
+          loss: 400,
+          tags: const [MistakeTag.other],
+          evalBefore: 24,
+          mateIn: null,
+        ),
+      )!;
+      expect(p.solution, ['d1f3']);
+      expect(p.mistake!.reason!.followUp, ['a5b3', 'a2b3']);
     });
 
     test('a quiet move on the way: only the first move is asked for', () {

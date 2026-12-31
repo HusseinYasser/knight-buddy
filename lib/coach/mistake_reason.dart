@@ -28,7 +28,7 @@ class LineOutcome {
   final List<Role> won;
   final List<Role> lost;
 
-  /// Pawns of the winning side that promoted on the way.
+  /// Pawns of the winning side that became a queen, and still are one.
   final int newQueens;
 
   /// "a knight", "a rook for a knight", "a new queen", "material". With
@@ -69,7 +69,8 @@ LineOutcome? winsBy(
 }) {
   final calm = <LineOutcome>[];
   final taken = {Side.white: <Role>[], Side.black: <Role>[]};
-  final queens = {Side.white: 0, Side.black: 0};
+  // The squares of pieces that were pawns when the line began.
+  final promoted = <Square, Piece>{};
   var pos = start;
   for (final (i, uci) in line.indexed) {
     final move = parseUciMove(pos, uci);
@@ -77,13 +78,23 @@ LineOutcome? winsBy(
     final mover = pos.turn;
     final target = pos.board.pieceAt(move.to);
     if (target != null && target.color != mover) {
-      taken[mover]!.add(target.role);
+      // A new queen that is taken at once cost no more than the pawn.
+      taken[mover]!.add(
+        promoted.remove(move.to) == null ? target.role : Role.pawn,
+      );
     } else if (target == null &&
         pos.board.roleAt(move.from) == Role.pawn &&
         move.from.file != move.to.file) {
       taken[mover]!.add(Role.pawn);
     }
-    if (move.promotion != null) queens[mover] = queens[mover]! + 1;
+    final again = promoted.remove(move.from);
+    if (again != null) promoted[move.to] = again;
+    if (move.promotion case final role?) {
+      promoted[move.to] = Piece(color: mover, role: role, promoted: true);
+    }
+    int queens(Side s) => promoted.values
+        .where((p) => p.color == s && p.role == Role.queen)
+        .length;
     pos = pos.play(move);
     // Not while the other side can still take something back, or gives check.
     if (pos.turn == side ? pos.isCheck : bestCaptureGain(pos) > 0) continue;
@@ -92,8 +103,8 @@ LineOutcome? winsBy(
         i + 1,
         taken[side]!,
         taken[side.opposite]!,
-        queens[side]!,
-        queens[side.opposite]!,
+        queens(side),
+        queens(side.opposite),
       ),
     );
   }
@@ -218,6 +229,8 @@ class MistakeReason {
     if (played == null) return null;
     final mover = start.turn;
     final (after, playedSan) = start.makeSan(played);
+    bestLine = _withQueens(start, bestLine);
+    replyLine = _withQueens(after, replyLine);
     final best = bestLine.isEmpty ? null : parseUciMove(start, bestLine.first);
     final reply = replyLine.isEmpty
         ? null
@@ -282,6 +295,31 @@ class MistakeReason {
           ? const []
           : bestLine.sublist(1, wins.plies),
     );
+  }
+
+  /// [line] with a queen where a later move promotes to a rook or a bishop. The
+  /// engine picks one of those at random when the piece is about to be taken;
+  /// nobody else would. The line ends there if it cannot go on with a queen.
+  static List<String> _withQueens(Position start, List<String> line) {
+    var pos = start;
+    final out = <String>[];
+    for (final (i, uci) in line.indexed) {
+      final move = parseUciMove(pos, uci);
+      if (move == null) break;
+      if (move case NormalMove(promotion: Role.rook || Role.bishop)
+          when i > 0) {
+        final queen = move.withPromotion(Role.queen);
+        final after = pos.play(queen);
+        if (!after.isStalemate) {
+          out.add(queen.uci);
+          pos = after;
+          continue;
+        }
+      }
+      out.add(uci);
+      pos = pos.play(move);
+    }
+    return out;
   }
 
   /// Three moves of the player's, and three of the opponent's after the one

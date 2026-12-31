@@ -97,6 +97,50 @@ void main() {
     );
   });
 
+  test('a new queen that is taken at once is not a new queen', () {
+    final text = say(
+      '3r4/1p4k1/p7/6Pp/P4R2/1PPp1b2/5P2/1R3K2 b - - 3 44',
+      'f3h1',
+      'd3d2 f4f3 d2d1q b1d1 d8d1 f1g2',
+      'b1b2',
+      before: -186,
+    );
+    expect(text, isNot(contains('queen')));
+    expect(text, contains('d2 wins a rook for a bishop and a pawn.'));
+  });
+
+  test('a rook that the engine promotes to is a queen for a person', () {
+    MistakeReason reason(String fen, String played, String best) =>
+        MistakeReason.of(
+          fenBefore: fen,
+          playedUci: played,
+          bestLine: best.split(' '),
+          replyLine: const [],
+          cpBefore: 900,
+        )!;
+    final r = reason(
+      '7k/8/1P6/8/8/8/8/K5n1 w - - 0 1',
+      'a1a2',
+      'b6b7 h8g7 b7b8r g7f7',
+    );
+    expect(r.followUp.last, 'b7b8q');
+    expect(r.better(), 'b7 wins a new queen.');
+    // Here a queen would simply be taken: nothing is won.
+    final taken = reason(
+      'r4k2/5pq1/2np2pp/4P3/4PQ2/2rB2BP/pp3PP1/3RR1K1 b - - 1 28',
+      'g6g5',
+      'c3d3 d1d3 d6e5 f4d2 b2b1r d3b3 b1e1',
+    );
+    expect(taken.better() ?? '', isNot(contains('new queen')));
+    // But not where a queen would be stalemate.
+    final needed = reason(
+      'k7/2P5/3K4/8/8/8/8/8 w - - 0 1',
+      'd6d5',
+      'd6c6 a8a7 c7c8r',
+    );
+    expect(needed.better(), isNull);
+  });
+
   test('an even trade wins nothing', () {
     const fen = '3rr1k1/5ppp/8/8/8/8/5PPP/3RR1K1 w - - 0 1';
     expect(say(fen, 'h2h3', 'd1d8 e8d8', 'd8d1 e1d1', after: -20), isNull);

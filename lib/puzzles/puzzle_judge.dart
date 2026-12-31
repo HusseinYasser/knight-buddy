@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart';
 
 import '../engine/engine_session.dart';
@@ -49,18 +51,30 @@ class StrictJudge implements PuzzleJudge {
 /// Asks the engine. The move is accepted when the position after it is worth
 /// within [tolerance] winning chances of the best move's position, and, when
 /// the best move is a forced mate, only if it keeps a forced mate too.
+///
+/// A quick search can be a little wrong, and "not that one" about a good move
+/// teaches something wrong. So a move that misses by less than [doubt] gets a
+/// deeper look ([depthInDoubt]) before it is refused.
 class EnginePuzzleJudge implements PuzzleJudge {
   EnginePuzzleJudge({
     required this.startEngine,
     this.depth = 14,
+    this.depthInDoubt = 17,
     this.tolerance = 0.05,
+    this.doubt = 0.12,
+    this.limit = const Duration(seconds: 10),
   });
 
   final Future<UciEngine> Function() startEngine;
   final int depth;
+  final int depthInDoubt;
 
   /// How much winning chance the move may give up against the best move.
   final double tolerance;
+  final double doubt;
+
+  /// The longest a player waits for an answer. After that nobody knows.
+  final Duration limit;
 
   Future<EngineSession>? _session;
   bool _disposed = false;
@@ -68,41 +82,70 @@ class EnginePuzzleJudge implements PuzzleJudge {
   @override
   Future<JudgeAnswer> judge(Puzzle puzzle, Position before, Move played) async {
     if (_disposed) return JudgeAnswer.unknown;
-    // The move that went wrong in the game is never "also good". Later in the
-    // line the same squares are another move.
-    final first = before.fen == Chess.fromSetup(Setup.parseFen(puzzle.fen)).fen;
-    if (first && puzzle.playedUci == played.uci) {
-      return JudgeAnswer.wrong;
+    // The move that went wrong in the game is never "also good".
+    if (puzzle.isMoveFromGame(before, played)) return JudgeAnswer.wrong;
+
+    final clock = Stopwatch()..start();
+    Duration left() {
+      final rest = limit - clock.elapsed;
+      return rest.isNegative ? Duration.zero : rest;
     }
+
+    final EngineSession session;
     try {
-      final session = await (_session ??= startEngine().then(
+      session = await (_session ??= startEngine().then(
         (engine) => EngineSession.start(engine),
-      ));
+      )).timeout(left());
+    } on TimeoutException {
+      // Still starting, or another screen has the engine: maybe next time.
+      return JudgeAnswer.unknown;
+    } on Object {
+      unawaited(release());
+      return JudgeAnswer.unknown;
+    }
+
+    try {
       if (_disposed) return JudgeAnswer.unknown;
       final mover = before.turn;
       final after = before.play(played);
-      final reply = await session.evaluate(after.fen, depth: depth);
+      Future<Score> look(Position pos, int depth) async =>
+          (await session.evaluate(
+            pos.fen,
+            depth: depth,
+            timeout: left(),
+          )).score;
 
+      final score = await look(after, depth);
       final mustMate = puzzle.mateIn != null || (puzzle.bestCp ?? 0) >= 1000;
-      final score = reply.score;
       if (mustMate) return _answer(_mates(score, mover));
 
       // The stored score is for the start. Further on the engine sees more, so
       // both moves are measured from the position they are played in.
+      final first =
+          before.fen == Chess.fromSetup(Setup.parseFen(puzzle.fen)).fen;
       final stored = first ? puzzle.bestCp : null;
-      final bestWin = stored != null
+      final best = stored != null
           ? Score.cp(mover == Side.white ? stored : -stored)
-                .winProbabilityFor(mover)
-          : (await session.evaluate(
-              before.fen,
-              depth: depth,
-            )).score.winProbabilityFor(mover);
-      return _answer(score.winProbabilityFor(mover) >= bestWin - tolerance);
+          : await look(before, depth);
+      final loss = _chance(best, mover) - _chance(score, mover);
+      if (loss <= tolerance) return JudgeAnswer.good;
+      if (loss > doubt) return JudgeAnswer.wrong;
+      final deeper =
+          _chance(await look(before, depthInDoubt), mover) -
+          _chance(await look(after, depthInDoubt), mover);
+      return _answer(deeper <= tolerance);
     } on Object {
       // Let go of the broken engine, so the next question starts a new one.
-      await release();
+      unawaited(release());
       return JudgeAnswer.unknown;
     }
+  }
+
+  /// [side]'s winning chances. A forced mate counts as ten pawns, as in the
+  /// profile: a move that wins a queen instead is still a good one.
+  static double _chance(Score score, Side side) {
+    final limit = const Score.cp(1000).winProbabilityFor(Side.white);
+    return score.winProbabilityFor(side).clamp(1 - limit, limit);
   }
 
   static JudgeAnswer _answer(bool good) =>

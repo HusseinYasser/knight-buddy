@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 
 import '../analysis/move_review.dart';
+import '../coach/san_line.dart' show parseUciMove;
 import '../learning/game_profile.dart' show FlaggedMove;
 import '../learning/mistake_tag.dart';
 
@@ -99,6 +100,16 @@ class Puzzle {
   /// What the user played in the game, in SAN, or null if unknown.
   String? get playedSan =>
       playedUci == null ? null : sanForUci(fen, playedUci!);
+
+  /// Whether [move] in [position] is the move that was played in the game. True
+  /// for the puzzle's own position only, and for castling however it is given.
+  bool isMoveFromGame(Position position, Move move) {
+    final played = playedUci;
+    if (played == null) return false;
+    if (position.fen != Chess.fromSetup(Setup.parseFen(fen)).fen) return false;
+    final here = move is NormalMove ? position.normalizeMove(move) : move;
+    return here == parseUciMove(position, played);
+  }
 
   /// What went wrong in the game, for the "From your game" line.
   String? get verdict {

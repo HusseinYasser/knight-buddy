@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:knight_buddy/engine/uci_engine.dart';
 import 'package:knight_buddy/puzzles/puzzle.dart';
 import 'package:knight_buddy/puzzles/puzzle_judge.dart';
 import 'package:dartchess/dartchess.dart';
@@ -117,6 +120,94 @@ void main() {
         JudgeAnswer.wrong,
       );
       await judge.dispose();
+    });
+
+    /// An engine that answers by depth and by whose turn it is. Scores are
+    /// for White, the player.
+    FakeEngine byDepth(int Function(int depth, bool before) cp) {
+      late final FakeEngine engine;
+      return engine = FakeEngine(
+        onGo: (fen) {
+          final depth = int.parse(engine.sent.last.split(' ')[2]);
+          final before = fen.contains(' w ');
+          final score = cp(depth, before);
+          return [
+            'info depth $depth multipv 1 score cp ${before ? score : -score} '
+                'pv e2e3',
+            'bestmove e2e3',
+          ];
+        },
+      );
+    }
+
+    test('a near miss gets a deeper look before it is refused', () async {
+      Future<(JudgeAnswer, int)> ask(int quick, int deep) async {
+        final engine = byDepth(
+          (depth, before) => before ? 100 : (depth <= 14 ? quick : deep),
+        );
+        final judge = EnginePuzzleJudge(startEngine: () async => engine);
+        final answer = await judge.judge(puzzle(), start(), move);
+        await judge.dispose();
+        return (answer, engine.sent.where((c) => c.startsWith('go')).length);
+      }
+
+      // The quick look says 7% worse, the deeper one says as good.
+      expect(await ask(20, 95), (JudgeAnswer.good, 3));
+      expect(await ask(20, 20), (JudgeAnswer.wrong, 3));
+      // Clearly worse, or clearly fine: no need to look again.
+      expect(await ask(-100, 95), (JudgeAnswer.wrong, 1));
+      expect(await ask(95, -500), (JudgeAnswer.good, 1));
+    });
+
+    test('an engine that takes too long means "unknown"', () async {
+      final slow = FakeEngine(onGo: (_) => const [], answerGo: false);
+      final judge = EnginePuzzleJudge(
+        startEngine: () async => slow,
+        limit: const Duration(milliseconds: 50),
+      );
+      expect(await judge.judge(puzzle(), start(), move), JudgeAnswer.unknown);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(slow.disposed, isTrue);
+
+      final never = EnginePuzzleJudge(
+        startEngine: () => Completer<UciEngine>().future,
+        limit: const Duration(milliseconds: 50),
+      );
+      expect(await never.judge(puzzle(), start(), move), JudgeAnswer.unknown);
+    });
+
+    test(
+      'winning a queen is as good as a mate that was not asked for',
+      () async {
+        final again = start()
+            .play(const NormalMove(from: Square.a1, to: Square.a7))
+            .play(const NormalMove(from: Square.e8, to: Square.d8));
+        final engine = FakeEngine(
+          onGo: (fen) => [
+            'info depth 14 multipv 1 score '
+                '${fen.contains(' w ') ? 'mate 6' : 'cp -720'} pv e2e3',
+            'bestmove e2e3',
+          ],
+        );
+        final judge = EnginePuzzleJudge(startEngine: () async => engine);
+        expect(await judge.judge(puzzle(), again, move), JudgeAnswer.good);
+        await judge.dispose();
+      },
+    );
+
+    test('castling as in the game is that move, however it is given', () async {
+      const fen = '4k3/8/8/8/8/8/4P3/4K2R w K - 0 1';
+      final j = judgeWith('cp -95');
+      expect(
+        await j.judge.judge(
+          puzzle(fen: fen, played: 'e1h1'),
+          start(fen),
+          const NormalMove(from: Square.e1, to: Square.g1),
+        ),
+        JudgeAnswer.wrong,
+      );
+      expect(j.engine.sent, isEmpty);
+      await j.judge.dispose();
     });
 
     test('a forced-mate puzzle only accepts another forced mate', () async {

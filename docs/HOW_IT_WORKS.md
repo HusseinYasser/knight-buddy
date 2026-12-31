@@ -442,13 +442,19 @@ later, you play them yourself or they are shown after you solve it (see below).
 becomes a puzzle even if you were still winning easily afterwards.
 
 You are asked for the best move, and for more of the line, up to 3 moves of yours,
-when it has a clear end: a forced mate, pieces won for good, or a pawn promoted. The
-opponent's replies are played for you. Every move after the first must take, check or
-promote. Otherwise you find only the first move, because a quiet move in the middle is
-usually one of several good ones, and the rest is shown afterwards.
+when it has a clear end: a forced mate, a win of more than a pawn (a rook for a knight
+counts), or a new queen. The opponent's replies are played for you. Every move after
+the first must take, check or promote. Otherwise you find only the first move, because
+a quiet move in the middle is usually one of several good ones. What is not asked for
+is shown afterwards: such a line, a win of one pawn, and simply taking back at the end.
 
 If you play something else, the engine checks it, and accepts it when it is within
-5% of the best move in that position. That solves the puzzle, on a later move too.
+5% of the best move in that position. That solves the puzzle, on a later move too. A
+move that misses by less than 12% gets a deeper look (depth 17) before it is refused.
+After 10 seconds without an answer the coach says so, and the try does not count
+against you.
+
+Each move has its own two hints: first the piece, then where it goes.
 
 ### The puzzle library (`lib/puzzles/puzzle_library.dart`)
 
