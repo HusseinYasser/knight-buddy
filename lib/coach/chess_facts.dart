@@ -134,9 +134,7 @@ class ChessFacts {
     required this.bestForcesMateIn,
     required this.playedKeepsMateIn,
     required this.playedAllowsMateIn,
-    required this.moverThreatenedBefore,
     required this.opponentHangingBefore,
-    required this.moverHangingAfter,
   });
 
   final Side mover;
@@ -155,14 +153,8 @@ class ChessFacts {
   /// After the move played, the opponent mates in this many moves.
   final int? playedAllowsMateIn;
 
-  /// The mover's pieces that were under real threat before the move.
-  final List<PieceThreat> moverThreatenedBefore;
-
   /// The opponent's pieces the mover could have won before the move.
   final List<PieceThreat> opponentHangingBefore;
-
-  /// The mover's pieces that are hanging after the move that was played.
-  final List<PieceThreat> moverHangingAfter;
 
   /// Computes the facts for [request]. Throws [ArgumentError] if the request's
   /// moves don't fit its positions.
@@ -175,7 +167,6 @@ class ChessFacts {
       throw ArgumentError('Illegal played move ${request.playedUci}');
     }
     final played = MoveFacts.compute(before, playedMove);
-    final after = before.play(playedMove);
 
     MoveFacts? best;
     final bestUci = request.bestMoveUci;
@@ -193,9 +184,7 @@ class ChessFacts {
       bestForcesMateIn: _mateFor(request.scoreBefore, mover),
       playedKeepsMateIn: _mateFor(request.scoreAfter, mover),
       playedAllowsMateIn: _mateFor(request.scoreAfter, mover.opposite),
-      moverThreatenedBefore: threatenedPieces(before, mover),
       opponentHangingBefore: threatenedPieces(before, mover.opposite),
-      moverHangingAfter: threatenedPieces(after, mover),
     );
   }
 
@@ -237,4 +226,29 @@ List<PieceThreat> threatenedPieces(Position pos, Side owner) {
   }
   threats.sort((a, b) => pieceValue(b.role).compareTo(pieceValue(a.role)));
   return threats;
+}
+
+/// True if [move] is a king move (not castling) that throws away every
+/// castling right the mover still had, while the engine wanted something else,
+/// before the middlegame is over (move 25).
+bool losesCastlingByKingMove(
+  Position before,
+  NormalMove move,
+  Move? best,
+  int ply,
+) {
+  final piece = before.board.pieceAt(move.from);
+  if (piece == null || piece.role != Role.king || ply > 50) return false;
+  final target = before.board.pieceAt(move.to);
+  if (target != null && target.color == piece.color) return false; // castling
+  final side = piece.color;
+  final hadRight =
+      before.castles.rookOf(side, CastlingSide.king) != null ||
+      before.castles.rookOf(side, CastlingSide.queen) != null;
+  if (!hadRight) return false;
+  if (best is NormalMove &&
+      before.board.pieceAt(best.from)?.role == Role.king) {
+    return false;
+  }
+  return true;
 }

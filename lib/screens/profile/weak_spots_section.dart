@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/section_card.dart';
+import '../../learning/game_takeaway.dart' show Lesson;
 import '../../learning/profile_stats.dart';
 import '../../theme.dart';
 import '../../widgets/stat_bar_row.dart';
@@ -13,6 +14,7 @@ class WeakSpotsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = stats.top(5);
+    final habits = [for (final t in top) Lesson.against(t.tag)?.habit];
     return SectionCard(
       key: const Key('profile-weak-spots'),
       title: 'Top weak spots',
@@ -30,7 +32,11 @@ class WeakSpotsSection extends StatelessWidget {
                   StatBarRow(
                     key: Key('profile-tag-${top[i].tag.name}'),
                     label: top[i].tag.label,
-                    detail: top[i].tag.explanation,
+                    detail: [
+                      top[i].tag.explanation,
+                      // One habit can help against two of them: said once.
+                      if (habits.indexOf(habits[i]) == i) ?habits[i],
+                    ].join('\n'),
                     count: top[i].count,
                     fraction: top[i].share,
                   ),

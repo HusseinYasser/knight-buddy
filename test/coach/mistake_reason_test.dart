@@ -127,4 +127,99 @@ void main() {
     expect(at(Side.black), startsWith('Your opponent was winning'));
     expect(at(null), startsWith('White was winning'));
   });
+
+  test('only the piece that was lost is kept by the better move', () {
+    // Qxh5 also protects the pawn on f5, but the bishop is what falls.
+    expect(
+      say(
+        '7r/1p1k1n2/1P6/p1p1BP1q/6p1/1P1P1b2/1NP4Q/4RK2 w - - 1 41',
+        'f1g1',
+        'h2h5 h8h5 b2c4 h5f5 e5c7 f3d5 f1g1',
+        'f7e5 h2h5 h8h5 g1f2 h5f5 f2g3 d7d6',
+        before: -2,
+        after: -430,
+      ),
+      'After Kg1, Nxe5 wins a piece. Qxh5 avoids that.',
+    );
+  });
+
+  test('taking a piece for a pawn in the end is said as it is', () {
+    expect(
+      say(
+        '3rk1nr/2p2p2/1p2p1p1/p5PP/P2n4/N4B2/1p2PP2/3RK2R b k - 1 20',
+        'b2b1r',
+        'd4f3 e2f3 d8d1 e1d1 h8h5 h1g1 g8e7 d1c2',
+        'd1b1 d4f3 e2f3 h8h5 h1h5 g6h5 b1c1 d8d7',
+        before: 568,
+        after: 345,
+      ),
+      endsWith('Nxf3+ wins a pawn after the trades.'),
+    );
+  });
+
+  test('a new queen that is taken at once is no new queen', () {
+    expect(
+      say(
+        '3r4/P7/7k/7b/2pr4/4K3/8/R7 w - - 2 64',
+        'a1f1',
+        'a7a8q d8a8 a1a8 d4d6 a8c8 h5f7 e3f4 h6g7',
+        'd4d3 e3f4 d8f8 f4e5 f8f1 a7a8q f1e1 e5f4',
+        before: -369,
+        after: -900,
+      ),
+      endsWith('a8=Q wins a rook for a pawn.'),
+    );
+  });
+
+  test('a queen for a new queen is not won', () {
+    expect(
+      say(
+        '8/8/2p2PQ1/npk4p/2r1p2K/3b4/6P1/8 w - - 1 50',
+        'f6f7',
+        'g6g5 c5b4 f6f7 e4e3 h4h5 a5b3 f7f8q c4c5',
+        'e4e3 h4g3 d3g6 f7f8q c5b6 f8d8 b6b7 g3f3',
+        before: 282,
+        after: -377,
+      ),
+      isNull,
+    );
+  });
+
+  test('the far end of a line does not hide what is won', () {
+    // The pawn on g5 falls at once; what comes ten moves later is guesswork.
+    expect(
+      say(
+        '3r1rk1/8/1pq1p3/2pnP1p1/6Q1/2P4P/PP3P2/2KRR3 w - - 0 31',
+        'd1d3',
+        'g4g5 g8f7 c3c4 f7e8 g5h5 e8e7 h5h4 e7f7 h4h7 f7e8 h7c2 d5b4 c2b1 '
+            'c6g2 a2a3 g2f2',
+        'd8d7 g4g5 d7g7 g5h4 f8f4 h4d8 g8h7',
+        before: 375,
+        after: -188,
+      ),
+      contains('Qxg5+ wins a pawn.'),
+    );
+  });
+
+  test('a small step over a limit does not turn the game', () {
+    String told(double before, double after) => MistakeReason.standingText(
+      'h3',
+      Side.white,
+      before,
+      after,
+      you: Side.white,
+    );
+    expect(told(0.66, 0.55), 'h3 made your position worse.');
+    expect(told(0.80, 0.63), 'h3 made your position worse.');
+    expect(
+      told(0.80, 0.50),
+      'You were winning, and after h3 the game is about equal.',
+    );
+    expect(told(0.38, 0.30), 'h3 made your position worse.');
+    expect(told(0.62, 0.30), 'h3 gave your opponent a clear advantage.');
+    expect(
+      told(0.50, 0.30),
+      'The game was about equal, and after h3 you are losing.',
+    );
+  });
 }

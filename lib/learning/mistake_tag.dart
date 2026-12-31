@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 
 import '../analysis/move_review.dart';
-import '../coach/chess_facts.dart' show pieceValue;
+import '../coach/chess_facts.dart' show losesCastlingByKingMove, pieceValue;
 import '../coach/san_line.dart' show parseUciMove;
 import '../engine/engine_session.dart';
 import '../engine/score.dart';
@@ -292,7 +292,7 @@ List<MistakeTag> _tag(MoveContext c) {
       tags.add(MistakeTag.allowedFork);
     }
 
-    if (_losesCastlingByKingMove(before, played, best, c.ply)) {
+    if (losesCastlingByKingMove(before, played, best, c.ply)) {
       tags.add(MistakeTag.kingSafety);
     }
   }
@@ -325,31 +325,6 @@ int _capturedValue(Position pos, NormalMove move) {
   }
   if (target.color == piece.color) return 0; // castling
   return pieceValue(target.role);
-}
-
-/// True if [move] is a king move (not castling) that throws away every
-/// castling right the mover still had, while the engine wanted something else,
-/// before the middlegame is over (move 25).
-bool _losesCastlingByKingMove(
-  Position before,
-  NormalMove move,
-  Move? best,
-  int ply,
-) {
-  final piece = before.board.pieceAt(move.from);
-  if (piece == null || piece.role != Role.king || ply > 50) return false;
-  final target = before.board.pieceAt(move.to);
-  if (target != null && target.color == piece.color) return false; // castling
-  final side = piece.color;
-  final hadRight =
-      before.castles.rookOf(side, CastlingSide.king) != null ||
-      before.castles.rookOf(side, CastlingSide.queen) != null;
-  if (!hadRight) return false;
-  if (best is NormalMove &&
-      before.board.pieceAt(best.from)?.role == Role.king) {
-    return false;
-  }
-  return true;
 }
 
 /// The enemy pieces [move] attacks at once when it forks them: at least a

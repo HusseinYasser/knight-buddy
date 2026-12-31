@@ -14,6 +14,7 @@ class Clause {
     required this.topic,
     String? brief,
     this.mergeOnly = false,
+    this.squares = const {},
   }) : brief = brief ?? rest;
 
   /// Higher is more worth saying. Checkmate 100, promotion 95, a capture that
@@ -35,6 +36,10 @@ class Clause {
   /// True for things the board already shows (taking a pawn, answering a
   /// check). They are only said next to something that follows from them.
   final bool mergeOnly;
+
+  /// Where the pieces stood that an attack, a protection or a rescue is about
+  /// (before the move, for the piece that moves away).
+  final Set<Square> squares;
 
   /// Third person: `takes the knight`.
   String get thirdPerson => '${verb}s $rest';
@@ -261,7 +266,15 @@ abstract final class MovePurpose {
       final both =
           '${ref(a.$2, opponent, you, at: a.$1)} and '
           '${ref(b.$2, opponent, you, at: b.$1)} at once';
-      out.add(Clause(priority, 'attack', both, topic: 'attack'));
+      out.add(
+        Clause(
+          priority,
+          'attack',
+          both,
+          topic: 'attack',
+          squares: {a.$1, b.$1},
+        ),
+      );
     } else {
       final t = targets.first;
       final what = ref(t.$2, opponent, you, at: t.$1);
@@ -269,9 +282,13 @@ abstract final class MovePurpose {
         Clause(
           priority,
           'attack',
-          t.$3 ? what : '$what, which nothing protects',
+          // Protection does not help a queen that a pawn attacks.
+          t.$3 || pieceValue(facts.piece) < pieceValue(t.$2)
+              ? what
+              : '$what, which nothing protects',
           brief: what,
           topic: 'attack',
+          squares: {t.$1},
         ),
       );
     }
@@ -300,6 +317,16 @@ abstract final class MovePurpose {
       // this piece from where it stood.
       if (before.board.attacksTo(s, mover).isNotEmpty) continue;
       final attackedBefore = before.board.attacksTo(s, opponent).isNotEmpty;
+      // Protecting a piece does not help against a cheaper attacker, and a
+      // queen that nobody attacks needs no protection.
+      if (piece.role == Role.queen && !attackedBefore) continue;
+      final value = pieceValue(piece.role);
+      if (after.board
+          .attacksTo(s, opponent)
+          .squares
+          .any((a) => pieceValue(after.board.roleAt(a)!) < value)) {
+        continue;
+      }
       found.add((s, piece.role, attackedBefore));
     }
     if (found.isEmpty) return const {};
@@ -317,6 +344,7 @@ abstract final class MovePurpose {
         t.$3 ? '$what, which was under attack' : what,
         brief: what,
         topic: 'protect',
+        squares: {t.$1},
       ),
     );
     return {t.$1};
@@ -349,6 +377,7 @@ abstract final class MovePurpose {
             'move',
             '${ref(t.role, mover, you)} out of danger',
             topic: 'save',
+            squares: {t.square},
           ),
         );
         return;
@@ -359,7 +388,15 @@ abstract final class MovePurpose {
       if (t.square == move.from) continue;
       if (stillThreatened.contains(t.square)) continue;
       if (alreadySaid.contains(t.square)) continue;
-      out.add(Clause(68, 'save', ref(t.role, mover, you), topic: 'save'));
+      out.add(
+        Clause(
+          68,
+          'save',
+          ref(t.role, mover, you),
+          topic: 'save',
+          squares: {t.square},
+        ),
+      );
       return;
     }
   }

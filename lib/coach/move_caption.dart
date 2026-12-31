@@ -166,67 +166,98 @@ class MoveCaptioner {
         return say == null ? null : MoveCaption(say, CaptionTone.neutral);
       case MoveQuality.inaccuracy:
         final say = _say(clauses, r.mover, allowAlso: false);
+        final why = whyWorse();
         final concrete = _reasons(
           r,
           facts,
           names,
           replyUci,
-          wins: whyWorse()?.wins,
+          wins: why?.wins,
           bestLine: bestLine,
-          wantHanging: false,
-        ).take(1).toList();
-        final tail = concrete.isNotEmpty
-            ? concrete.first
-            : (r.bestMoveSan == null
-                  ? 'There was a more accurate move.'
-                  : 'A more accurate move was ${r.bestMoveSan}.');
+          wantLost: false,
+        ).firstOrNull;
+        final best = r.bestMoveSan;
+        // Both together are too much for the coach's two lines.
+        final idea = say == null ? why?.idea ?? _aim(r) : null;
+        final tail =
+            concrete ??
+            (best == null
+                ? 'There was a more accurate move.'
+                : 'A more accurate move was $best'
+                      '${idea == null ? '.' : ': it $idea.'}');
         return MoveCaption(
           [?say, tail].join(' '),
           r.isMiss ? CaptionTone.problem : CaptionTone.note,
         );
       case MoveQuality.mistake:
       case MoveQuality.blunder:
+        final why = whyWorse();
         final reasons = _reasons(
           r,
           facts,
           names,
           replyUci,
-          wins: whyWorse()?.wins,
+          wins: why?.wins,
           bestLine: bestLine,
           replyLine: replyLine,
           minCaptureValue: 3,
         );
         final best = r.bestMoveSan;
+        // How the better move helps, where that is known.
+        final better =
+            why?.better(you: you) ??
+            (best == null ? null : 'A better move was $best.');
         if (reasons.isEmpty) {
-          final why = whyWorse();
-          final concrete = why != null && why.concrete;
-          final better =
-              (concrete ? why.better(you: you) : null) ??
-              (best == null ? null : 'A better move was $best.');
-          final problem = concrete
-              ? why.problem(you: you)
-              : MistakeReason.standingText(
-                  r.playedSan,
-                  r.mover,
-                  r.bestWinChance,
-                  r.playedWinChance,
-                  you: you,
-                );
+          final explains = why != null && why.explains;
+          final standing = MistakeReason.standingText(
+            r.playedSan,
+            r.mover,
+            r.bestWinChance,
+            r.playedWinChance,
+            you: you,
+          );
+          var problem = explains ? why.problem(you: you) : standing;
+          var advice = better;
+          // The coach has two lines: what was wrong comes first, then what the
+          // better move does.
+          if (why?.idea != null && problem.length > _shortProblem) {
+            if (why!.threat != null) {
+              advice = 'A better move was $best.';
+            } else {
+              problem =
+                  '${r.playedSan} made ${names.isYou ? 'your' : 'the'} '
+                  'position worse.';
+            }
+          }
           return MoveCaption(
-            [problem, ?better].join(' '),
+            [problem, ?advice].join(' '),
             CaptionTone.problem,
-            vague: !concrete,
+            vague: !explains,
           );
         }
         // At most two sentences: the problem, then the better move (or, if
         // the problem already names it, the next problem).
         final first = reasons.first;
         final names2 = best != null && first.contains(best);
-        final second = best != null && !names2
-            ? 'A better move was $best.'
-            : (reasons.length > 1 ? reasons[1] : null);
+        final second = names2 ? reasons.elementAtOrNull(1) : better;
         return MoveCaption([first, ?second].join(' '), CaptionTone.problem);
     }
+  }
+
+  /// A problem longer than this leaves no room for a better move explained.
+  static const _shortProblem = 45;
+
+  /// What the more accurate move is for, when it follows a rule for good play:
+  /// it castles, develops a piece or takes the center.
+  String? _aim(CoachRequest r) {
+    final best = r.bestMoveUci;
+    if (best == null) return null;
+    for (final c in MovePurpose.compute(r.fenBefore, best, you: you)) {
+      if (const {'castle', 'develop', 'center'}.contains(c.topic)) {
+        return c.thirdPerson;
+      }
+    }
+    return null;
   }
 
   /// [score] in centipawns for [side], at most 1000 (a forced mate).
@@ -275,6 +306,7 @@ class MoveCaptioner {
     final slow = facts.playedKeepsMateIn;
     if (best == null || fast == null || slow == null) return null;
     if (facts.playedIsBest || slow <= fast) return null;
+    if (fast > MistakeReason.maxMate) return null;
     return '${best.san} mated faster, in $fast '
         '${fast == 1 ? 'move' : 'moves'}.';
   }
@@ -293,7 +325,7 @@ class MoveCaptioner {
     LineOutcome? wins,
     List<String> bestLine = const [],
     List<String> replyLine = const [],
-    bool wantHanging = true,
+    bool wantLost = true,
     int minCaptureValue = 1,
   }) {
     final out = <String>[];
@@ -302,7 +334,7 @@ class MoveCaptioner {
 
     // 1. The move lets the opponent force checkmate.
     final allowed = facts.playedAllowsMateIn;
-    if (allowed != null) {
+    if (allowed != null && allowed <= MistakeReason.maxMate) {
       out.add(
         allowed == 1
             ? 'This lets ${names.opponent} checkmate next move.'
@@ -312,7 +344,10 @@ class MoveCaptioner {
 
     // 2. A forced checkmate was available and the move played gave it up.
     final mate = facts.bestForcesMateIn;
-    if (mate != null && best != null && facts.playedKeepsMateIn == null) {
+    if (mate != null &&
+        mate <= MistakeReason.maxMate &&
+        best != null &&
+        facts.playedKeepsMateIn == null) {
       final how = best.isCheckmate
           ? '$bestSan was checkmate.'
           : best.givesCheck
@@ -329,8 +364,7 @@ class MoveCaptioner {
 
     // 3. The engine's reply wins material: it takes a piece that the mover
     // cannot take back, or takes one worth more than the taker.
-    Square? replySquare;
-    if (wantHanging && replyUci != null && after != null) {
+    if (wantLost && replyUci != null && after != null) {
       final move = parseUciMove(after, replyUci);
       if (move != null) {
         final reply = MoveFacts.compute(after, move);
@@ -348,12 +382,14 @@ class MoveCaptioner {
           // a queen is a trade, wherever the second one is taken.
           final ahead =
               replyLine.length < _enoughLine ||
-              winsBy(after, replyLine, after.turn) != null;
-          // Then the piece it takes is no news either (see 4).
-          if (!ahead) replySquare = reply.to;
+              winsBy(
+                    after,
+                    replyLine.take(MistakeReason.maxLine).toList(),
+                    after.turn,
+                  ) !=
+                  null;
           if (ahead &&
               (!canTakeBack || pieceValue(taken) > pieceValue(reply.piece))) {
-            replySquare = reply.to;
             out.add(
               names.opponentIsYou
                   ? 'This lets you play ${reply.san}, taking ${names.owns} '
@@ -366,29 +402,7 @@ class MoveCaptioner {
       }
     }
 
-    // 4. A piece of the mover is attacked and unprotected (or attacked by a
-    // cheaper piece) after the move.
-    if (wantHanging && facts.moverHangingAfter.isNotEmpty) {
-      final top = facts.moverHangingAfter.first;
-      if (top.square != replySquare && out.length < 2) {
-        final stillThreatened = facts.moverThreatenedBefore.any(
-          (t) => t.square == top.square && t.role == top.role,
-        );
-        final attacker = top.attackers.first == Role.king
-            ? 'the king'
-            : 'a ${top.attackers.first.name}';
-        final why = top.defended
-            ? ', which is worth less'
-            : ' and nothing protects it';
-        out.add(
-          '${_cap(names.owns)} ${top.role.name} on ${top.square.name} '
-          '${stillThreatened ? 'is still' : 'is'} attacked by '
-          '$attacker$why.',
-        );
-      }
-    }
-
-    // 5. A free capture was there to take.
+    // 4. A free capture was there to take.
     if (best != null && best.isCapture) {
       for (final t in facts.opponentHangingBefore) {
         if (t.square != best.to) continue;
