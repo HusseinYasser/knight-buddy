@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/app_session.dart';
 import '../data/sample_pgn.dart';
 import '../models/parsed_game.dart';
 import 'chesscom_screen.dart';
@@ -83,7 +84,11 @@ class _ImportScreenState extends State<ImportScreen> {
               icon: const Icon(Icons.cloud_download_outlined),
               label: const Text('Import from chess.com'),
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ChessComScreen()),
+                MaterialPageRoute<void>(
+                  builder: (_) => ChessComScreen(
+                    initialUsername: SessionScope.maybeOf(context)?.username,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 12),

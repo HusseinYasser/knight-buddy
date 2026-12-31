@@ -4,6 +4,7 @@ import '../../widgets/section_card.dart';
 import '../../data/app_session.dart';
 import '../../learning/profile_catch_up.dart';
 import '../../theme.dart';
+import '../more/connect_button.dart';
 
 class AnalyzeCard extends StatelessWidget {
   const AnalyzeCard({
@@ -49,11 +50,18 @@ class AnalyzeCard extends StatelessWidget {
 
   Widget _idle(BuildContext context, TextStyle? muted) {
     if (session.username == null) {
-      return Text(
-        'Connect your chess.com account in More, and I can analyze your '
-        'recent games here.',
-        key: const Key('profile-needs-account'),
-        style: muted,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Connect your chess.com account, and I can analyze your recent '
+            'games here.',
+            key: const Key('profile-needs-account'),
+            style: muted,
+          ),
+          const SizedBox(height: Space.md),
+          const ConnectButton(key: Key('analyze-connect')),
+        ],
       );
     }
     return Column(

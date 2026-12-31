@@ -19,12 +19,14 @@ Future<void> openGameViewer(
   bool fromChessCom = false,
   Future<ChessComProfile> Function(String username)? profileLoader,
 }) {
-  SessionScope.maybeOf(context)?.recordGame(
+  final session = SessionScope.maybeOf(context);
+  session?.recordGame(
     SavedGame.of(
       game,
       pgn: pgn,
       orientation: orientation,
       online: fromChessCom,
+      index: initialIndex,
     ),
   );
   return Navigator.of(context).push(
@@ -35,6 +37,7 @@ Future<void> openGameViewer(
         initialIndex: initialIndex,
         profileLoader: profileLoader,
         fromChessCom: fromChessCom,
+        onMoved: session?.rememberPlace,
       ),
     ),
   );

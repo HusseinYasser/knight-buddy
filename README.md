@@ -42,7 +42,7 @@ them back as puzzles until they stick.
 | [See your ratings and games](#connect-your-chesscom-account) | **Home**, **Connect chess.com** |
 | [Find out what went wrong in a game](#review-a-game) | **Home** or **Games**, tap a game |
 | [Try a different move](#try-your-own-moves) | Any open game, move a piece |
-| [Look at a game from somewhere else](#look-at-any-other-game) | **Home**, **Analyze a game!** |
+| [Look at a game from somewhere else](#look-at-any-other-game) | **Games**, **Paste a game** |
 | [Practice your own mistakes](#practice-your-own-mistakes) | **Home**, **Practice your mistakes** |
 | [Practice a theme, such as forks](#practice-by-theme) | **Puzzles**, **Browse by theme** |
 | [Play a game against the coach](#play-against-the-coach) | **Home**, **Fight the coach** |
@@ -138,7 +138,8 @@ mistakes, to look at one side only, or to change the pieces.
 
 You do not need a chess.com account for this.
 
-1. On **Home**, tap **Analyze a game!**
+1. Open **Games** and tap **Paste a game**. (With no account connected, **Home**,
+   **Analyze a game!** leads there too.)
 2. Paste the game as text (called PGN, which most chess sites and apps can copy
    or export), or tap **Sample game**.
 3. Tap **Analyze**.
@@ -190,7 +191,7 @@ in your profile.
 Open **More**, then **Your profile**. It shows:
 
 - **Top weak spots:** the kinds of mistakes you make most, such as leaving pieces
-  unprotected.
+  unprotected. Tap **Practice this** for puzzles on one of them.
 - **By phase of the game:** whether they happen early, in the middle or at the
   end.
 - **Recent trend:** whether you make fewer big mistakes than before.

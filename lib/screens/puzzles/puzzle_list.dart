@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../puzzles/puzzle.dart';
 import '../../puzzles/puzzle_progress_store.dart';
+import '../../look.dart';
 import '../../theme.dart';
 import '../../widgets/puzzle_thumb.dart';
 import '../../widgets/look_card.dart';
@@ -146,7 +147,7 @@ class _StatusChip extends StatelessWidget {
       color = Palette.win;
     } else if (state.isDue(now)) {
       text = 'Due';
-      color = const Color(0xFFE0A93B);
+      color = look.cautionText;
     } else {
       text = state.solved ? 'Solved' : 'Later';
       color = Palette.textMuted;

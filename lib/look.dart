@@ -21,6 +21,7 @@ class Look {
     required this.loss,
     required this.draw,
     required this.caution,
+    required this.cautionText,
     required this.info,
     required this.boardLight,
     required this.boardDark,
@@ -43,6 +44,9 @@ class Look {
   /// What colours mean: green is good, yellow a mistake, red bad; blue is a
   /// plain number. The red [accent] is for buttons, never for a verdict.
   final Color win, loss, draw, caution, info;
+
+  /// [caution] for small words, which need a darker shade.
+  final Color cautionText;
   final Color boardLight, boardDark, lastMove;
 
   /// A line around the board, so its squares stand out from the page.
@@ -86,6 +90,7 @@ const look = Look(
   loss: Color(0xFFC5203C),
   draw: Color(0xFF6B6357),
   caution: Color(0xFFB87A00),
+  cautionText: Color(0xFF8C5D00),
   info: Color(0xFF1F62D8),
   boardLight: Color(0xFFFFFFFF),
   boardDark: Color(0xFF5A9BEF),

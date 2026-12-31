@@ -40,7 +40,7 @@ look up a player, the app makes no requests at all.
 In the app's private storage, which other apps cannot read:
 
 - the chess.com username you connected and the last rapid rating seen,
-- the last game you opened, including a pasted one,
+- the last game you opened, including a pasted one, and the move you were on,
 - a profile for each account you connected: results, accuracy and mistakes per
   game, with the opponent's name, and the moves of games that had a mistake to
   learn from,

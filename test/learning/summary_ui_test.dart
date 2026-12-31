@@ -181,6 +181,10 @@ void main() {
       final store = await summaryStore();
       await t.pumpWidget(await screen(store));
       await settle(t);
+      expect(
+        t.getSize(find.byKey(const Key('summary-how'))).shortestSide,
+        greaterThanOrEqualTo(48),
+      );
       await t.tap(find.byKey(const Key('summary-how')));
       await settle(t);
       expect(find.byKey(const Key('summary-how-sheet')), findsOneWidget);

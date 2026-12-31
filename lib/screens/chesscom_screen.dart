@@ -16,6 +16,7 @@ class ChessComScreen extends StatefulWidget {
     this.client,
     this.initialUsername,
     this.title = 'Import from chess.com',
+    this.actions,
   });
 
   /// Injectable for tests; defaults to the real API client (or the app
@@ -26,6 +27,9 @@ class ChessComScreen extends StatefulWidget {
   /// changes later (the user switched account elsewhere), the list reloads.
   final String? initialUsername;
   final String title;
+
+  /// Buttons beside the title.
+  final List<Widget>? actions;
 
   @override
   State<ChessComScreen> createState() => _ChessComScreenState();
@@ -132,7 +136,7 @@ class _ChessComScreenState extends State<ChessComScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(widget.title), actions: widget.actions),
       body: Column(
         children: [
           Padding(
@@ -218,11 +222,22 @@ class _ChessComScreenState extends State<ChessComScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            _error!,
-            key: const Key('error'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _error!,
+                key: const Key('error'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              const SizedBox(height: Space.md),
+              FilledButton.tonal(
+                key: const Key('retry-games'),
+                onPressed: _load,
+                child: const Text('Try again'),
+              ),
+            ],
           ),
         ),
       );

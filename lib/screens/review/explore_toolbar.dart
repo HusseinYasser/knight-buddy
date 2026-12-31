@@ -44,7 +44,7 @@ class ExploreToolbar extends StatelessWidget {
         Expanded(
           flex: 6,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: NextFlagButton(
               key: const Key('explore-play-best'),
               icon: Icons.bolt_rounded,

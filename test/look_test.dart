@@ -18,6 +18,22 @@ void main() {
     }
   });
 
+  test('small colored words are readable', () {
+    Color tint(Color c, double a) =>
+        Color.alphaBlend(c.withValues(alpha: a), look.card);
+    // On a card, and in a chip of their own color ("Due", "Win").
+    for (final c in [look.win, look.cautionText, look.loss, look.draw]) {
+      expect(_contrast(c, look.card), greaterThan(4.5), reason: '$c');
+      expect(_contrast(c, tint(c, 0.16)), greaterThan(4), reason: '$c');
+    }
+    // The picture of a puzzle theme, and the names of the piece sets.
+    expect(
+      _contrast(look.accentDeep, tint(look.accent, 0.22)),
+      greaterThan(4.5),
+    );
+    expect(_contrast(look.text, look.boardDark), greaterThan(4.5));
+  });
+
   test('text is readable everywhere it sits', () {
     for (final bg in [look.page, look.card, look.cardHigh, ...look.tiles]) {
       expect(_contrast(look.text, bg), greaterThan(7), reason: 'text on $bg');
