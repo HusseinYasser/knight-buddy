@@ -40,10 +40,16 @@ String puzzlePrompt(Puzzle p, {int found = 0}) {
 }
 
 /// What [line] from [fen] wins ([wins]), with the user's moves it takes: "Qxd8+
-/// and then Nxe5 wins a pawn."
+/// and then Nxe5 wins a pawn." Simply taking back at the end is not named.
 String winningMoves(String fen, List<String> line, LineOutcome wins) {
   final sans = uciLineToSan(fen, line, maxPlies: wins.plies);
-  final yours = [for (var i = 0; i < sans.length; i += 2) sans[i]];
+  // Squares are the third and fourth letter of a UCI move.
+  String to(int i) => line[i].substring(2, 4);
+  var end = sans.length.isEven ? sans.length - 2 : sans.length - 1;
+  while (end >= 2 && to(end) == to(end - 1) && sans[end - 1].contains('x')) {
+    end -= 2;
+  }
+  final yours = [for (var i = 0; i <= end; i += 2) sans[i]];
   final what = wins.what(atOnce: wins.plies == 1);
   if (yours.length < 2) return '${yours.firstOrNull ?? 'This'} wins $what.';
   final last = yours.removeLast();

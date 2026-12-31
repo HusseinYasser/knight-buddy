@@ -5,7 +5,10 @@ import 'package:knight_buddy/puzzles/own_puzzle_builder.dart';
 import 'package:knight_buddy/puzzles/puzzle.dart';
 import 'package:knight_buddy/puzzles/puzzle_judge.dart';
 import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
+import 'package:knight_buddy/coach/mistake_reason.dart' show winsBy;
 import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
+import 'package:knight_buddy/screens/solver/puzzle_words.dart'
+    show winningMoves;
 import 'package:knight_buddy/widgets/play_board.dart' show boardData;
 import 'package:chessground/chessground.dart' show Arrow, Chessboard;
 import 'package:dartchess/dartchess.dart' show Chess, Move, Setup, Side, Square;
@@ -356,6 +359,26 @@ void main() {
     expect(findPlainContaining('Ra8'), findsOneWidget);
     expect(store.progressOf('g#21').solved, isTrue);
     expect(store.progressOf('g#21').box, 2);
+  });
+
+  test('a win names the moves it takes, but not simply taking back', () {
+    String say(String fen, String line) {
+      final moves = line.split(' ');
+      final start = Chess.fromSetup(Setup.parseFen(fen));
+      return winningMoves(fen, moves, winsBy(start, moves, start.turn)!);
+    }
+
+    expect(
+      say(
+        'r2q1rk1/2p1bppp/p7/n3p3/8/1BPP1b1P/P4PP1/R1BQ1RK1 w - - 0 15',
+        'd1f3 a5b3 a2b3',
+      ),
+      'Qxf3 wins a piece.',
+    );
+    expect(
+      say('r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5c7 e8d7 c7a8'),
+      'Nc7+ and then Nxa8 wins a rook.',
+    );
   });
 
   testWidgets('a decent move gets a kind word, and a retry', (t) async {
