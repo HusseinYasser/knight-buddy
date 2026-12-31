@@ -250,10 +250,6 @@ opening names.
 The coach's face follows the rating (`lib/widgets/coach_avatar.dart`): normal,
 thinking, worried or celebrating.
 
-> **Unused code.** `coach_client.dart`, `coach_prompt.dart`,
-> `caching_coach_client.dart` and `fake_coach_client.dart` were prepared for an
-> optional AI coach that is on hold. No screen uses them and they send nothing.
-
 ---
 
 ## 7. Accuracy
@@ -578,6 +574,13 @@ your profile**; games just need analyzing again when opened.
 | Your profile | `screens/profile_screen.dart` |
 | Rapid, Blitz, Bullet | `screens/time_class_summary_screen.dart` |
 | More | `screens/more_screen.dart` |
+
+A screen's file keeps its state and puts its parts together. The parts have a
+folder of their own next to it: `home/`, `review/`, `solver/`, `play/`,
+`puzzles/`, `library/`, `profile/`, `time_class/` and `more/`. What several
+screens use is in `lib/widgets/`, such as the board (`play_board.dart`), the
+arrows that step through moves (`step_arrows.dart`), the titled card
+(`section_card.dart`) and the button styles (`button_styles.dart`).
 
 The app has one look: a comic book, with cream paper, thick black outlines, hard
 shadows and loud colors. There are no other themes to choose from.

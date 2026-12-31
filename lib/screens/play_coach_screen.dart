@@ -6,51 +6,27 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../analysis/move_review.dart' show MoveMark;
 import '../data/app_session.dart';
 import '../engine/engine_scope.dart';
 import '../play/coach_game_controller.dart';
 import '../play/coach_level.dart';
 import '../theme.dart';
 import '../widgets/board_screen_text.dart';
-import '../widgets/board_theme.dart';
 import '../widgets/coach_avatar.dart';
-import '../widgets/coach_says.dart';
 import '../widgets/motion.dart';
-import '../widgets/piece_style.dart';
+import '../widgets/play_board.dart';
+import '../widgets/step_arrows.dart';
 import 'open_game.dart';
-import '../look.dart';
-import '../widgets/board_frame.dart';
+import 'play/play_buttons.dart';
+import 'play/play_coach_says.dart';
+import 'play/play_header.dart';
 
 const _buttonHeight = 48.0;
+const _headerHeight = 52.0;
 const _stepsHeight = 48.0;
 
 /// Room for the verdict and four lines of why.
 const _saysHeight = 98.0;
-
-ButtonStyle get coachFilledButton => FilledButton.styleFrom(
-  backgroundColor: Brand.green,
-  foregroundColor: Brand.onGreen,
-  minimumSize: const Size.fromHeight(_buttonHeight),
-  shape: look.buttonShape,
-  textStyle: TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-  ),
-);
-
-ButtonStyle get _outlined => OutlinedButton.styleFrom(
-  foregroundColor: Palette.text,
-  minimumSize: const Size.fromHeight(_buttonHeight),
-  side: BorderSide(color: look.line),
-  shape: look.buttonShape,
-  textStyle: TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-  ),
-);
 
 /// A game against the coach: the coach speaks above the board, in a space
 /// of fixed height, so the board never moves.
@@ -92,7 +68,7 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
   @override
   void initState() {
     super.initState();
-    _board = ChessboardController(game: _data(Chess.initial, null, false));
+    _board = ChessboardController(game: boardData(Chess.initial, player: null));
   }
 
   @override
@@ -125,17 +101,6 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
     super.dispose();
   }
 
-  GameData _data(Position pos, Move? last, bool movable) => GameData(
-    fen: pos.fen,
-    playerSide: !movable
-        ? PlayerSide.none
-        : (_user == Side.white ? PlayerSide.white : PlayerSide.black),
-    sideToMove: pos.turn,
-    validMoves: makeLegalMoves(pos),
-    lastMove: last,
-    kingSquareInCheck: pos.isCheck ? pos.board.kingOf(pos.turn) : null,
-  );
-
   void _sync({bool animate = true}) {
     final game = _game!;
     final n = _back ?? game.plies.length;
@@ -146,7 +111,11 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
     _shownFen = pos.fen;
     _shownMovable = movable;
     _board.updatePosition(
-      _data(pos, n == 0 ? null : game.plies[n - 1].move, movable),
+      boardData(
+        pos,
+        last: n == 0 ? null : game.plies[n - 1].move,
+        player: movable ? _user : null,
+      ),
       animate: animate && !motionReduced(context),
       resetPremove: true,
     );
@@ -242,7 +211,6 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final game = _game!;
     final media = MediaQuery.of(context);
     final free = game.isOver || game.plies.isEmpty;
@@ -257,9 +225,8 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
             bottom: false,
             child: LayoutBuilder(
               builder: (context, box) {
-                const header = 52.0;
                 final fixed =
-                    header +
+                    _headerHeight +
                     _saysHeight +
                     Space.md +
                     _stepsHeight +
@@ -275,13 +242,16 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
                 final spare = box.maxHeight - fixed - board;
                 final middle =
                     (box.maxHeight - media.padding.top - board) / 2 -
-                    header -
+                    _headerHeight -
                     _saysHeight -
                     Space.md;
                 final gap = spare <= 0 ? 0.0 : middle.clamp(0.0, spare);
                 final column = Column(
                   children: [
-                    SizedBox(height: header, child: _header(theme)),
+                    SizedBox(
+                      height: _headerHeight,
+                      child: PlayHeader(level: _level),
+                    ),
                     SizedBox(height: gap),
                     Padding(
                       padding: const EdgeInsets.only(
@@ -289,35 +259,23 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
                         right: Space.lg,
                         bottom: Space.md,
                       ),
-                      child: _says(game),
-                    ),
-                    ListenableBuilder(
-                      listenable: pieceSetNotifier,
-                      builder: (context, _) => SizedBox(
-                        key: const Key('coach-board'),
-                        width: board,
-                        height: board,
-                        child: BoardFrame(
-                          size: board,
-                          builder: (inner) => Chessboard(
-                            size: inner,
-                            controller: _board,
-                            orientation: _user,
-                            onMove: _onMove,
-                            settings: ChessboardSettings(
-                              colorScheme: knightBuddyBoard,
-                              pieceAssets: pieceSetNotifier.value.assets,
-                              enableCoordinates: true,
-                              enablePremoves: false,
-                              animationDuration: motionReduced(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 250),
-                            ),
-                          ),
-                        ),
+                      child: PlayCoachSays(
+                        game: game,
+                        shown: _back,
+                        user: _user,
+                        level: _level,
+                        newLevel: _newLevel,
+                        height: _saysHeight,
                       ),
                     ),
-                    SizedBox(height: _stepsHeight, child: _steps(theme, game)),
+                    PlayBoard(
+                      key: const Key('coach-board'),
+                      size: board,
+                      controller: _board,
+                      orientation: _user,
+                      onMove: _onMove,
+                    ),
+                    SizedBox(height: _stepsHeight, child: _steps(game)),
                     const Spacer(),
                     const SizedBox(height: Space.md),
                     Padding(
@@ -329,7 +287,14 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
                       ),
                       child: SizedBox(
                         height: _buttonHeight,
-                        child: _buttons(game),
+                        child: PlayButtons(
+                          game: game,
+                          height: _buttonHeight,
+                          onReview: _review,
+                          onAgain: _again,
+                          onTakeBack: _takeBack,
+                          onResign: _resign,
+                        ),
                       ),
                     ),
                   ],
@@ -349,166 +314,17 @@ class _PlayCoachScreenState extends State<PlayCoachScreen> {
     );
   }
 
-  Widget _says(CoachGameController game) {
-    final n = _back;
-    final live = n == null;
-    // The result has the last word, but looking back still tells the rest.
-    final remark = live ? (game.isOver ? null : game.remark) : game.remarkAt(n);
-    return CoachSays(
-      boxHeight: _saysHeight,
-      maxLines: 5,
-      title: remark?.title,
-      text:
-          remark?.text ??
-          (live ? _statusLine(game) : 'Nothing to add about this move.'),
-      mover: _user,
-      mood: live && game.isOver
-          ? (game.result == CoachResult.win
-                ? CoachMood.celebrating
-                : CoachMood.normal)
-          : switch (remark?.mark) {
-              MoveMark.brilliant ||
-              MoveMark.great ||
-              MoveMark.best => CoachMood.celebrating,
-              MoveMark.inaccuracy => CoachMood.thinking,
-              MoveMark.mistake ||
-              MoveMark.miss ||
-              MoveMark.blunder => CoachMood.worried,
-              _ => CoachMood.normal,
-            },
-    );
-  }
-
   /// Steps through the moves played so far, without changing the game.
-  Widget _steps(ThemeData theme, CoachGameController game) {
-    final all = game.plies.length;
-    final n = _back ?? all;
-    Widget step(String key, String tip, IconData icon, int to, bool on) =>
-        IconButton(
-          key: Key(key),
-          tooltip: tip,
-          onPressed: on ? () => _show(to) : null,
-          icon: Icon(icon),
-        );
-    final label = n == 0
-        ? 'Start'
-        : '${(n + 1) ~/ 2}${n.isOdd ? '.' : '...'} ${game.plies[n - 1].san}';
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        step('coach-first', 'Start', Icons.first_page_rounded, 0, n > 0),
-        step('coach-prev', 'Back', Icons.chevron_left_rounded, n - 1, n > 0),
-        SizedBox(
-          width: 104,
-          child: Text(
-            label,
-            key: const Key('coach-step'),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: _back == null ? Palette.textMuted : Palette.text,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        step(
-          'coach-next',
-          'Forward',
-          Icons.chevron_right_rounded,
-          n + 1,
-          n < all,
-        ),
-        step(
-          'coach-last',
-          'Latest move',
-          Icons.last_page_rounded,
-          all,
-          n < all,
-        ),
-      ],
-    );
-  }
-
-  String _statusLine(CoachGameController game) => switch (game.status) {
-    CoachGameStatus.yourMove => 'Your move.',
-    CoachGameStatus.coachThinking => 'Let me think...',
-    CoachGameStatus.engineFailed => 'The chess engine stopped working.',
-    CoachGameStatus.over => '${game.ending}${_levelText()}',
-  };
-
-  String _levelText() {
-    final next = _newLevel;
-    if (next == null || next == _level) return '';
-    return ' Coach level now ${next.value}';
-  }
-
-  Widget _header(ThemeData theme) => Row(
-    children: [
-      IconButton(
-        key: const Key('coach-close'),
-        tooltip: 'Close',
-        onPressed: () => Navigator.of(context).maybePop(),
-        icon: const Icon(Icons.close_rounded),
-      ),
-      Expanded(
-        child: Text(
-          'Coach · about ${_level.value}',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      const SizedBox(width: 48),
-    ],
-  );
-
-  Widget _buttons(CoachGameController game) {
-    final Widget left;
-    final Widget right;
-    if (game.isOver) {
-      left = OutlinedButton(
-        key: const Key('coach-review'),
-        onPressed: game.plies.isEmpty ? null : _review,
-        style: _outlined,
-        child: const Text('Review game'),
-      );
-      right = FilledButton(
-        key: const Key('coach-again'),
-        onPressed: _again,
-        style: coachFilledButton,
-        child: const Text('Play again'),
-      );
-    } else {
-      left = OutlinedButton.icon(
-        key: const Key('coach-take-back'),
-        onPressed: game.canTakeBack ? _takeBack : null,
-        icon: const Icon(Icons.undo_rounded, size: 20),
-        label: const Text('Take back'),
-        style: _outlined,
-      );
-      right = game.status == CoachGameStatus.engineFailed
-          ? FilledButton(
-              key: const Key('coach-retry'),
-              onPressed: game.retry,
-              style: coachFilledButton,
-              child: const Text('Try again'),
-            )
-          : OutlinedButton.icon(
-              key: const Key('coach-resign'),
-              onPressed: _resign,
-              icon: const Icon(Icons.flag_outlined, size: 20),
-              label: const Text('Resign'),
-              style: _outlined,
-            );
-    }
-    return Row(
-      children: [
-        Expanded(child: left),
-        const SizedBox(width: Space.md),
-        Expanded(child: right),
-      ],
+  Widget _steps(CoachGameController game) {
+    final n = _back ?? game.plies.length;
+    return StepArrows(
+      name: 'coach',
+      count: game.plies.length,
+      shown: _back,
+      label: n == 0
+          ? 'Start'
+          : '${(n + 1) ~/ 2}${n.isOdd ? '.' : '...'} ${game.plies[n - 1].san}',
+      onShow: _show,
     );
   }
 }
