@@ -1,3 +1,4 @@
+import 'package:knight_buddy/widgets/eval_bar.dart';
 import 'package:knight_buddy/analysis/analysis_cache.dart';
 import 'package:knight_buddy/analysis/analysis_cache_scope.dart';
 import 'package:knight_buddy/engine/engine_scope.dart';
@@ -293,6 +294,21 @@ void main() {
     await open(t, reduced: true);
     await startLine(t);
     expect(lineLength(), 2);
+  });
+
+  testWidgets('a line keeps the board, so the first move slides', (t) async {
+    await open(t);
+    Element kept(Type type) => t.element(find.byType(type));
+    for (final size in const [Size(390, 844), Size(844, 390)]) {
+      t.view.physicalSize = size * 3;
+      await t.pumpAndSettle();
+      final before = [kept(Chessboard), kept(EvalBar)];
+      await startLine(t);
+      expect([kept(Chessboard), kept(EvalBar)], before, reason: '$size, line');
+      await t.tap(find.byKey(const Key('explore-back-to-game')));
+      await t.pumpAndSettle();
+      expect([kept(Chessboard), kept(EvalBar)], before, reason: '$size, game');
+    }
   });
 
   testWidgets('the board stays in place when a line starts', (t) async {

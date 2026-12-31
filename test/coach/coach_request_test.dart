@@ -1,4 +1,3 @@
-import 'package:knight_buddy/analysis/game_analysis_controller.dart';
 import 'package:knight_buddy/analysis/move_review.dart';
 import 'package:knight_buddy/coach/coach_request.dart';
 import 'package:knight_buddy/coach/san_line.dart';
@@ -70,36 +69,30 @@ void main() {
       ];
     });
 
-    test('White\'s move: label, lines and scores', () {
+    test('White\'s move: the moves and scores', () {
       final r = CoachRequest.fromAnalysis(game: game, evals: evals, ply: 3)!;
       expect(r.mover, Side.white);
-      expect(r.moveLabel, '2. Nf3');
       expect(r.playedSan, 'Nf3');
       expect(r.playedUci, 'g1f3');
       expect(r.playedBest, isTrue);
       expect(r.bestMoveSan, 'Nf3');
-      expect(r.bestLineText, '2. Nf3 Nc6 3. Bb5');
-      // The played line is the move plus the engine's continuation after it.
-      expect(r.playedLineText, '2. Nf3 Nc6 3. Bb5 a6');
       expect(r.scoreBefore, const Score.cp(30));
       expect(r.scoreAfter, const Score.cp(-25));
       expect(r.fenBefore, game.plies[1].fenAfter);
       expect(r.fenAfter, game.plies[2].fenAfter);
     });
 
-    test('Black\'s move gets the dots', () {
+    test('Black\'s move', () {
       final r = CoachRequest.fromAnalysis(game: game, evals: evals, ply: 4)!;
       expect(r.mover, Side.black);
-      expect(r.moveLabel, '2... Nc6');
     });
 
     test('the first move starts from the start position', () {
       final r = CoachRequest.fromAnalysis(game: game, evals: evals, ply: 1)!;
       expect(r.fenBefore, game.startFen);
-      expect(r.moveLabel, '1. e4');
     });
 
-    test('takes the review and rating it is given', () {
+    test('takes the review it is given', () {
       const review = MoveReview(
         ply: 3,
         mover: Side.white,
@@ -115,12 +108,10 @@ void main() {
         evals: evals,
         ply: 3,
         review: review,
-        playerRating: 640,
       )!;
       expect(r.quality, MoveQuality.blunder);
       expect(r.isMiss, isTrue);
       expect(r.winLoss, 0.4);
-      expect(r.playerRating, 640);
     });
 
     test('is null until both positions are analyzed, or out of range', () {
@@ -136,21 +127,6 @@ void main() {
         CoachRequest.fromAnalysis(game: game, evals: evals, ply: 6),
         isNull,
       );
-    });
-
-    test('fromController reads the live analysis', () {
-      final controller = GameAnalysisController(
-        game: game,
-        startEngine: () async => throw StateError('not needed'),
-      );
-      addTearDown(controller.dispose);
-      for (var i = 0; i < evals.length; i++) {
-        controller.evals[i] = evals[i];
-      }
-      final r = CoachRequest.fromController(controller, 4, playerRating: 700)!;
-      expect(r.moveLabel, '2... Nc6');
-      expect(r.playerRating, 700);
-      expect(CoachRequest.fromController(controller, 5), isNull);
     });
   });
 }

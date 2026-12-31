@@ -46,7 +46,6 @@ CoachRequest request({
   return CoachRequest(
     ply: 1,
     mover: mover,
-    moveLabel: san,
     playedSan: san,
     playedUci: uci,
     quality: quality,

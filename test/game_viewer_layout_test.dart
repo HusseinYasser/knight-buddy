@@ -1,5 +1,7 @@
 import 'dart:io' as io;
 
+import 'package:knight_buddy/models/parsed_game.dart';
+import 'package:knight_buddy/widgets/move_strip.dart';
 import 'package:knight_buddy/widgets/board_frame.dart';
 import 'package:knight_buddy/coach/move_caption.dart';
 import 'package:knight_buddy/screens/viewer_layout.dart';
@@ -47,12 +49,17 @@ Future<void> useRealFont(WidgetTester t) async {
   _fontLoaded = true;
 }
 
-Future<void> openAt(WidgetTester t, Size size, {int ply = 4}) async {
+Future<void> openAt(
+  WidgetTester t,
+  Size size, {
+  int ply = 4,
+  ParsedGame? game,
+}) async {
   await useRealFont(t);
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(storyApp());
+  await t.pumpWidget(storyApp(game: game));
   await t.pumpAndSettle();
   for (var i = 0; i < ply; i++) {
     await t.tap(find.byKey(const Key('next')));
@@ -213,7 +220,11 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     addTearDown(() => pieceSetNotifier.value = PieceSet.cburnett);
-    await openAt(tester, const Size(390, 844), ply: 3);
+    await openAt(
+      tester,
+      const Size(390, 844),
+      game: ParsedGame.fromPgn('1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 *'),
+    );
     expect(pieceSetNotifier.value, PieceSet.cburnett);
     await tester.tap(find.byKey(const Key('options')));
     await tester.pumpAndSettle();
@@ -227,6 +238,16 @@ void main() {
     await tester.pumpAndSettle();
     final board = tester.widget<Chessboard>(find.byType(Chessboard));
     expect(board.settings.pieceAssets, PieceSet.celtic.assets);
+    // The pieces in the move strip and the captured ones too.
+    for (final part in [MoveStrip, CapturedPiecesRow]) {
+      final images = tester.widgetList<Image>(
+        find.descendant(of: find.byType(part), matching: find.byType(Image)),
+      );
+      expect(images, isNotEmpty, reason: '$part');
+      for (final image in images) {
+        expect(PieceSet.celtic.assets.values, contains(image.image));
+      }
+    }
   });
 
   testWidgets('player rows keep clear of the board and their captures', (
