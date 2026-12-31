@@ -292,4 +292,20 @@ void main() {
     expect(Lesson.against(MistakeTag.kingSafety), Lesson.castle);
     expect(Lesson.against(MistakeTag.other), isNull);
   });
+
+  test('a queen that attacks the king and a rook is a double attack', () {
+    final t = takeaway([
+      slip(
+        4,
+        0.4,
+        fen: 'rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2',
+        played: 'g7g6',
+        best: 'b8c6 f1c4 g7g6 h5f3 g8f6 g1e2 f8g7',
+        reply: 'h5e5 d8e7 e5h8 b8c6 b1c3 g8f6 d2d3',
+        cp: -24,
+        phase: GamePhase.opening,
+      ),
+    ]);
+    expect(t.lesson, Lesson.allowedFork);
+  });
 }

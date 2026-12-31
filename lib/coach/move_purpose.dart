@@ -224,8 +224,47 @@ abstract final class MovePurpose {
       );
     }
 
+    // A pawn that no enemy pawn can stop any more, on its way in the endgame.
+    if (facts.piece == Role.pawn &&
+        move.promotion == null &&
+        !facts.isCapture &&
+        _isEndgame(before) &&
+        _isPassed(after, to, mover)) {
+      clauses.add(
+        const Clause(
+          30,
+          'move',
+          'a passed pawn closer to promotion',
+          topic: 'passed',
+        ),
+      );
+    }
+
     clauses.sort((a, b) => b.priority.compareTo(a.priority));
     return clauses;
+  }
+
+  /// At most a rook and a minor piece each, or the like.
+  static bool _isEndgame(Position pos) {
+    var points = 0;
+    for (final s in pos.board.occupied.squares) {
+      final role = pos.board.roleAt(s)!;
+      if (role != Role.king && role != Role.pawn) points += pieceValue(role);
+    }
+    return points <= 16;
+  }
+
+  /// No enemy pawn stands in front of the pawn on [pawn], on its own file or
+  /// one beside it.
+  static bool _isPassed(Position pos, Square pawn, Side side) {
+    for (final s in pos.board.bySide(side.opposite).squares) {
+      if (pos.board.roleAt(s) != Role.pawn) continue;
+      if ((s.file - pawn.file).abs() > 1) continue;
+      if (side == Side.white ? s.rank > pawn.rank : s.rank < pawn.rank) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// The moved piece now attacks something worth winning: an undefended

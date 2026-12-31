@@ -1,9 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:dartchess/dartchess.dart';
 
 import '../analysis/sacrifice.dart' show bestCaptureGain;
 import '../analysis/special_moves.dart' show Standing;
 import '../engine/score.dart';
-import 'chess_facts.dart' show losesCastlingByKingMove, pieceValue;
+import 'chess_facts.dart' show forkTargets, losesCastlingByKingMove, pieceValue;
 import 'move_purpose.dart';
 import 'san_line.dart';
 
@@ -35,21 +37,34 @@ class LineOutcome {
   /// The first move takes more than is won in the end: the rest is traded.
   final bool trades;
 
-  /// "a knight", "a rook for a knight", "a new queen", "material". With
+  /// What the line does, to follow the move that starts it: "wins a knight",
+  /// "makes a new queen". See [what].
+  String does({bool yours = false, bool atOnce = true}) {
+    if (newQueens > 0) {
+      return plies == 1 ? 'makes a new queen' : 'helps a pawn become a queen';
+    }
+    if (_mixed) return 'comes out ahead in the trades';
+    return 'wins ${what(yours: yours, atOnce: atOnce)}';
+  }
+
+  /// Too much changes hands to list it.
+  bool get _mixed => won.length + lost.length > 4 || won.isEmpty;
+
+  /// "a knight", "a rook for a knight", "material in the trades". With
   /// [yours], one piece lost for nothing is "your knight". A knight or bishop
   /// that is not taken [atOnce] is "a piece".
   String what({bool yours = false, bool atOnce = true}) {
-    if (newQueens > 0) return 'a new queen';
+    if (newQueens > 0) return 'a queen by promotion';
     // Which knight or bishop falls in the end is up to the loser, unless it is
     // taken at once: the one attacked first is often saved by another.
     final said = switch ((won, lost)) {
       ([final w], []) when !atOnce && pieceValue(w) == 3 => 'a piece',
       ([final w], []) when yours && w != Role.pawn => 'your ${w.name}',
-      _ when won.length + lost.length > 4 || won.isEmpty => 'material',
+      _ when _mixed => 'material in the trades',
       (_, []) => _list(won),
       _ => '${_list(won)} for ${_list(lost)}',
     };
-    return trades ? '$said after the trades' : said;
+    return trades && !_mixed ? '$said after the trades' : said;
   }
 
   /// "a rook", "two pawns", "a rook and a pawn".
@@ -159,9 +174,11 @@ LineOutcome _outcome(
   int points(List<Role> l) => l.fold(0, (n, r) => n + pieceValue(r));
   final left = [...lost];
   final kept = <Role>[];
-  for (final r in won) {
+  // From the last capture back, so that what is left is what fell first: the
+  // knight the move takes, not the bishop traded later.
+  for (final r in won.reversed) {
     final i = left.indexWhere((l) => pieceValue(l) == pieceValue(r));
-    i < 0 ? kept.add(r) : left.removeAt(i);
+    i < 0 ? kept.insert(0, r) : left.removeAt(i);
   }
   int dearest(Role a, Role b) => pieceValue(b).compareTo(pieceValue(a));
   return LineOutcome(
@@ -191,6 +208,9 @@ class MistakeReason {
     required this.before,
     required this.after,
     required this.followUp,
+    required this.avoids,
+    required this.fork,
+    required this.winsByFork,
     required this.threat,
     required this.idea,
     required this.stuckKing,
@@ -235,6 +255,16 @@ class MistakeReason {
   /// The moves after the better one until its point is on the board; empty
   /// when it is there at once, or when the point is what it prevents.
   final List<String> followUp;
+
+  /// Whether what the opponent takes now is safe after the better move.
+  final bool avoids;
+
+  /// How the opponent wins [loses] when it is by a double attack: "attacks
+  /// your king and rook at once".
+  final String? fork;
+
+  /// The same for the better move and [wins].
+  final String? winsByFork;
 
   /// What the opponent's best answer attacks ("attacks your queen on d5"), when
   /// the lines show that it matters: the piece has to move, or is taken.
@@ -327,6 +357,28 @@ class MistakeReason {
       if (anyway != null && anyway.net >= loses.net) loses = null;
     }
 
+    // Nor does a piece that falls after the better move as well. What counts
+    // is the dearest that was lost, and the piece the answer takes.
+    final lost = loses == null
+        ? const <Square>{}
+        : _lost(start, played, replyNear, loses);
+    int worth(Square s) => pieceValue(start.board.roleAt(s)!);
+    final most = lost.fold(0, (n, s) => math.max(n, worth(s)));
+    final dearest = {...lost.where((s) => worth(s) == most)};
+    final taken = reply is NormalMove && played is NormalMove
+        ? (reply.to == played.to ? played.from : reply.to)
+        : null;
+    final still = best == null
+        ? const <Square>{}
+        : _falls(start, bestNear, {
+            ...dearest,
+            if (taken != null &&
+                start.board.sideAt(taken) == mover &&
+                worth(taken) >= 3)
+              taken,
+          });
+    if (dearest.isNotEmpty && still.containsAll(dearest)) loses = null;
+
     double? chance(int? cp) =>
         cp == null ? null : Score.cp(cp).winProbabilityFor(Side.white);
     return MistakeReason._(
@@ -339,13 +391,20 @@ class MistakeReason {
       matedIn: matedIn,
       matesIn: matesIn,
       saves: best is NormalMove && loses != null
-          ? _saves(start, best, you, _lost(start, played, replyLine, loses))
+          ? _saves(start, best, you, lost)
           : null,
       before: chance(cpBefore),
       after: chance(cpAfter),
       followUp: wins == null || wins.plies < 2
           ? const []
           : bestLine.sublist(1, wins.plies),
+      avoids: still.isEmpty,
+      fork: reply == null || loses == null
+          ? null
+          : _fork(after, reply, replyNear.take(loses.plies - 1), you),
+      winsByFork: best == null || wins == null
+          ? null
+          : _fork(start, best, bestNear.take(wins.plies), you),
       threat: reply == null ? null : _attack(after, reply, replyLine, you),
       idea: best == null ? null : _attack(start, best, bestLine, you),
       stuckKing:
@@ -450,6 +509,80 @@ class MistakeReason {
     return lost;
   }
 
+  /// Which of the mover's pieces that stood on [pieces] the opponent also gets
+  /// by [line]. An even trade on the spot is not counted.
+  static Set<Square> _falls(
+    Position start,
+    List<String> line,
+    Set<Square> pieces,
+  ) {
+    final mover = start.turn;
+    final from = {for (final s in start.board.bySide(mover).squares) s: s};
+    final fallen = <Square>{};
+    var pos = start;
+    // What a piece took on the square where it stands.
+    final gained = <Square, int>{};
+    for (final (i, uci) in line.indexed) {
+      final move = parseUciMove(pos, uci);
+      if (move is! NormalMove) break;
+      final role = pos.board.roleAt(move.to);
+      final next = pos.play(move);
+      if (pos.turn == mover) {
+        final origin = from.remove(move.from);
+        if (origin != null) from[move.to] = origin;
+        gained.remove(move.from);
+        gained[move.to] = role == null ? 0 : pieceValue(role);
+      } else if (role != null) {
+        final origin = from.remove(move.to);
+        final back = i + 1 < line.length
+            ? parseUciMove(next, line[i + 1])
+            : null;
+        final regained = back is NormalMove && back.to == move.to
+            ? pieceValue(next.board.roleAt(move.to)!)
+            : 0;
+        if (origin != null &&
+            pieces.contains(origin) &&
+            math.max(gained[move.to] ?? 0, regained) < pieceValue(role)) {
+          fallen.add(origin);
+        }
+      }
+      pos = next;
+    }
+    return fallen;
+  }
+
+  /// "attacks your king and rook at once", when [move] does that and the
+  /// same piece takes one of them later in [line].
+  static String? _fork(
+    Position pos,
+    Move move,
+    Iterable<String> line,
+    Side? you,
+  ) {
+    final targets = forkTargets(pos, move);
+    if (targets.length < 2 || move is! NormalMove) return null;
+    final after = pos.play(move);
+    var now = after;
+    var gets = false;
+    for (final uci in line.skip(1)) {
+      final next = parseUciMove(now, uci);
+      if (next is! NormalMove) break;
+      if (next.from == move.to) {
+        gets = targets.contains(next.to) && now.board.roleAt(next.to) != null;
+        break;
+      }
+      now = now.play(next);
+    }
+    if (!gets) return null;
+    int worth(Square s) => after.board.roleAt(s) == Role.king
+        ? 99
+        : pieceValue(after.board.roleAt(s)!);
+    targets.sort((a, b) => worth(b).compareTo(worth(a)));
+    final whose = you == null || you == pos.turn ? 'the' : 'your';
+    final [a, b, ...] = [for (final s in targets) after.board.roleAt(s)!.name];
+    return 'attacks $whose ${a == b ? 'two ${a}s' : '$a and $b'} at once';
+  }
+
   /// What the first move of [line], [move], attacks: a knight or more that its
   /// owner moves away at once, or that is taken later in the line. An attack
   /// that nobody cares about is no reason for anything.
@@ -470,7 +603,7 @@ class MistakeReason {
       };
       if (targets.isEmpty) continue;
       var now = after;
-      for (final (i, uci) in line.skip(1).take(3).indexed) {
+      for (final (i, uci) in line.take(maxLine).skip(1).indexed) {
         final next = parseUciMove(now, uci);
         if (next is! NormalMove) break;
         // The attacker is simply taken.
@@ -481,6 +614,8 @@ class MistakeReason {
             targets.contains(next.to) &&
             now.board.sideAt(next.to) == side.opposite;
         if (ran || taken) return c.thirdPersonBrief;
+        // Another piece may stand there later.
+        targets.remove(next.from);
         now = now.play(next);
       }
     }
@@ -496,7 +631,9 @@ class MistakeReason {
           : 'After $playedSan, $reply forces checkmate in $n moves.';
     }
     if (loses case final l? when reply != null) {
-      return 'After $playedSan, $reply wins ${l.what(yours: you == mover, atOnce: l.plies == 2)}.';
+      final wins = l.does(yours: you == mover, atOnce: l.plies == 2);
+      return 'After $playedSan, $reply '
+          '${fork == null ? wins : '$fork and $wins'}.';
     }
     if (threat case final t? when reply != null && wins == null) {
       return 'After $playedSan, $reply $t.';
@@ -526,10 +663,11 @@ class MistakeReason {
           : '$best forces checkmate in $n moves.';
     }
     if (wins case final w?) {
-      return '$best wins ${w.what(atOnce: w.plies == 1)}.';
+      final wins = w.does(atOnce: w.plies == 1);
+      return '$best ${winsByFork == null ? wins : '$winsByFork and $wins'}.';
     }
     if (matedIn != null) return '$best prevents that.';
-    if (loses != null) {
+    if (loses != null && avoids) {
       return saves == null ? '$best avoids that.' : '$best $saves.';
     }
     if (idea != null) return 'A better move was $best: it $idea.';

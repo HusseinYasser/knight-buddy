@@ -165,7 +165,11 @@ class MoveCaptioner {
         final say = _say(clauses, r.mover);
         return say == null ? null : MoveCaption(say, CaptionTone.neutral);
       case MoveQuality.inaccuracy:
-        final say = _say(clauses, r.mover, allowAlso: false);
+        final say = _say(
+          clauses.where((c) => c.topic != 'passed').toList(),
+          r.mover,
+          allowAlso: false,
+        );
         final why = whyWorse();
         final concrete = _reasons(
           r,
@@ -200,6 +204,8 @@ class MoveCaptioner {
           wins: why?.wins,
           bestLine: bestLine,
           replyLine: replyLine,
+          // Not when the better move loses the same piece.
+          wantLost: why?.avoids ?? true,
           minCaptureValue: 3,
         );
         final best = r.bestMoveSan;
@@ -248,12 +254,12 @@ class MoveCaptioner {
   static const _shortProblem = 45;
 
   /// What the more accurate move is for, when it follows a rule for good play:
-  /// it castles, develops a piece or takes the center.
+  /// it castles, develops a piece, takes the center or pushes a passed pawn.
   String? _aim(CoachRequest r) {
     final best = r.bestMoveUci;
     if (best == null) return null;
     for (final c in MovePurpose.compute(r.fenBefore, best, you: you)) {
-      if (const {'castle', 'develop', 'center'}.contains(c.topic)) {
+      if (const {'castle', 'develop', 'center', 'passed'}.contains(c.topic)) {
         return c.thirdPerson;
       }
     }

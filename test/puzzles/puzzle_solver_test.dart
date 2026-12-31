@@ -114,7 +114,10 @@ void main() {
     await open(t, PuzzleSolverScreen(puzzles: [fork()], judge: FakeJudge()));
     await tapMove(t, 'b5c7');
     expect(
-      findPlain('After Na3, Rxa3 wins your knight. Nc7+ wins a rook.'),
+      findPlain(
+        'After Na3, Rxa3 wins your knight. Nc7+ attacks the king and rook at '
+        'once and wins a rook.',
+      ),
       findsOneWidget,
     );
     await t.pump(const Duration(seconds: 1));

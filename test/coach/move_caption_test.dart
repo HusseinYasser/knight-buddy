@@ -869,6 +869,24 @@ void main() {
       );
     });
 
+    test('a piece that falls after the better move too is no reason', () {
+      expect(
+        told(
+          '3r3B/1p1k1p1p/1P1p3n/8/1p3P2/4P1Pb/4p3/RN2K1R1 w Q - 1 29',
+          'a1a7',
+          before: 450,
+          after: 240,
+          quality: MoveQuality.mistake,
+          bestWin: 0.84,
+          playedWin: 0.71,
+          best: 'g1h1 h3g4 h1h6 d8h8 b1d2 h8e8 e3e4 e8c8',
+          reply: 'd8h8 g1h1 h3f5 b1d2 h6g4 e3e4 f5e4 d2e4',
+        ),
+        'You are still winning after Ra7, but by less. A better move was Rh1: '
+        'it attacks the bishop on h3.',
+      );
+    });
+
     test('a queen and a pawn attacked at once count too', () {
       expect(
         told(
@@ -925,6 +943,23 @@ void main() {
       );
       expect(said, isNot(contains('checkmate')));
       expect(said, contains('Qxa6'));
+    });
+  });
+
+  group('a passed pawn on its way', () {
+    test('is what a quiet pawn move is about in the endgame', () {
+      expect(
+        says('8/p7/7p/P6P/5P2/2k5/4K3/8 w - - 0 1', 'f4f5'),
+        contains('passed pawn closer to promotion'),
+      );
+    });
+
+    test('but not with an enemy pawn in front, or many pieces left', () {
+      expect(says('8/p5p1/8/P7/5P2/2k5/4K3/8 w - - 0 1', 'f4f5'), nothing);
+      expect(
+        says('r2qk3/p7/8/P7/5P2/8/8/R2QK3 w - - 0 1', 'f4f5'),
+        isNot(contains('passed pawn')),
+      );
     });
   });
 }

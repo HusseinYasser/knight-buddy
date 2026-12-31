@@ -88,10 +88,15 @@ enum Lesson {
         ? 0
         : math.max(0, wins.net - _taken(m));
     if (lost > 0 && lost >= missed) {
-      return m.tags.contains(MistakeTag.allowedFork) ? allowedFork : protect;
+      return m.tags.contains(MistakeTag.allowedFork) || reason?.fork != null
+          ? allowedFork
+          : protect;
     }
     if (missed > 0) {
-      return m.tags.contains(MistakeTag.missedFork) ? fork : capture;
+      return m.tags.contains(MistakeTag.missedFork) ||
+              reason?.winsByFork != null
+          ? fork
+          : capture;
     }
     // Something was lost, but too deep to spot.
     if (loses != null || wins != null) return null;

@@ -68,16 +68,18 @@ void main() {
     );
   });
 
-  test('a rook for a bishop is not a whole rook', () {
+  test('a rook for a knight is not a whole rook', () {
     expect(
       say(
-        'r3r1k1/ppp2B2/6p1/4N2p/P3Q3/8/2PK2PP/7q b - - 0 24',
-        'g8f8',
-        'g8h8 f7e8 a8e8 e4g6 e8e5 g6h6 h8g8',
-        'f7e8 a8e8 e4f3 f8e7 f3f7 e7d6 f7e8',
-        after: -328,
+        'rnq1k2r/1p3pp1/2p4p/p2Pp1nP/2P1P1Pb/PP6/2B1NP2/RQB1K1R1 w Qk - 5 27',
+        'c2d1',
+        'g1g2 a5a4 c2d1 a4b3 e2g3 g7g6 b1b3',
+        'g5f3 e1f1 f3g1 e2g1 b8d7 g1f3 h4e7',
+        before: 108,
+        after: -28,
       ),
-      'After Kf8, Bxe8 wins a rook for a bishop. Kh8 avoids that.',
+      'After Bd1, Nf3+ attacks your king and rook at once and wins a rook for '
+      'a knight. Rg2 avoids that.',
     );
   });
 
@@ -221,5 +223,145 @@ void main() {
       told(0.50, 0.30),
       'The game was about equal, and after h3 you are losing.',
     );
+  });
+
+  group('"avoids that" is only said when it is so', () {
+    test('not when the same piece falls after the better move too', () {
+      // Nxf8 takes the rook whatever Black does.
+      expect(
+        say(
+          '1r3rk1/1p1N2b1/p5bp/2p1ppp1/2PnP3/P4PPP/1P5R/R3KBN1 b Q - 3 25',
+          'g8h8',
+          'f5e4 d7f8 b8f8 f3e4 g6e4 a1c1 e4c6',
+          'd7f8 g7f8 e4f5 g6f5 a1d1 f8d6 h2f2',
+          before: 159,
+          after: -26,
+        ),
+        isNull,
+      );
+    });
+
+    test('nor is the loss itself mentioned then', () {
+      // The rook on a1 falls after Ndf2 too.
+      expect(
+        say(
+          '1n2q1k1/4rpb1/1P4p1/r2b3p/4N3/Pp1NQ1PP/6B1/R1B1K2R w KQ - 1 29',
+          'e3e2',
+          'd3f2 g7a1 e1g1 a5a4 e3d3 d5e4 f2e4',
+          'd5e4 e1g1 e4g2 e2g2 g7a1 c1d2 a1d4',
+          before: -400,
+          after: -620,
+        ),
+        isNot(contains('wins a rook')),
+      );
+    });
+
+    test('nor when only one of the pieces is saved', () {
+      expect(
+        say(
+          'r1b1k2r/1pp1b3/p3Pp1p/n6n/P1qPN1Pp/2B2Q1P/2P2P2/1R1R1BK1 b - - 4 25',
+          'c4a2',
+          'c4d5 c3a5 c8e6 d1e1 h8g8 a5c7 f6f5',
+          'd4d5 c8e6 d5e6 a2e6 c3a5 h8g8 g1h1',
+          before: -330,
+          after: -656,
+        ),
+        'After Qa2, d5 wins a bishop and a knight for two pawns.',
+      );
+    });
+
+    test('an even trade is not a loss', () {
+      // After Rxa3 the rooks are traded; after Nc5 one is lost.
+      expect(
+        say(
+          '6k1/3n4/pp4p1/r2q2p1/3P1rP1/R3Q2P/1K6/2NR4 b - - 1 53',
+          'd7c5',
+          'a5a3 e3e8 d7f8 b2a3 f4f3 a3b2 d5c4',
+          'a3a5 b6a5 e3e8 f4f8 e8g6 g8h8 g6h6',
+          before: 287,
+          after: 0,
+        ),
+        endsWith('Rxa3 avoids that.'),
+      );
+    });
+  });
+
+  test('a double attack is explained', () {
+    expect(
+      say(
+        'rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2',
+        'g7g6',
+        'b8c6 f1c4 g7g6 h5f3 g8f6 g1e2 f8g7',
+        'h5e5 d8e7 e5h8 b8c6 b1c3 g8f6 d2d3',
+        before: -24,
+        after: -527,
+      ),
+      'After g6, Qxe5+ attacks your king and rook at once and wins a rook and '
+      'a pawn. Nc6 protects your pawn on e5.',
+    );
+    expect(
+      say(
+        '6Q1/3k4/2p5/np3P1p/4p2K/2r5/4b1P1/8 w - - 6 46',
+        'g8f7',
+        'g8g7 d7d6 g7c3 a5b7 c3g7 e2c4 g7b7',
+        'd7d6 f7f6 d6d5 f6c3 a5c4 f5f6 d5e6',
+        before: 485,
+        after: 262,
+      ),
+      endsWith('Qg7+ attacks the king and rook at once and wins a rook.'),
+    );
+  });
+
+  test('a piece that is attacked and falls some moves later counts', () {
+    final r = MistakeReason.of(
+      fenBefore:
+          'r2q1rk1/1p2np2/1np1bbp1/p2pp2p/1PP1P2P/P2PBNP1/N1Q1BP2/2R2RK1 w - - '
+          '2 18',
+      playedUci: 'd3d4',
+      bestLine: 'e3g5 b6d7 c1b1 d8b8 g5f6 d7f6 f3g5'.split(' '),
+      replyLine: 'd5e4 f3e5 e7f5'.split(' '),
+      you: Side.white,
+    );
+    expect(r!.idea, 'attacks the bishop on f6');
+  });
+
+  test('but not when another piece is taken on that square', () {
+    // The rook leaves c6, and a knight that comes there is taken.
+    final r = MistakeReason.of(
+      fenBefore: '1n4k1/8/2r5/8/8/8/3P3P/3K1B2 w - - 0 1',
+      playedUci: 'h2h3',
+      bestLine: 'f1g2 g8f7 d2d3 c6d6 d3d4 b8c6 g2c6'.split(' '),
+      replyLine: const ['g8f7'],
+      you: Side.white,
+    );
+    expect(r!.idea, isNull);
+  });
+
+  group('what a line does, in words', () {
+    LineOutcome line(String fen, String moves, Side side) =>
+        winsBy(Chess.fromSetup(Setup.parseFen(fen)), moves.split(' '), side)!;
+
+    test('a new queen is made, not won', () {
+      const fen = '8/P7/7k/8/8/4K3/8/8 w - - 0 1';
+      expect(line(fen, 'a7a8q', Side.white).does(), 'makes a new queen');
+      expect(
+        line(
+          '8/8/P7/7k/8/4K3/8/8 w - - 0 1',
+          'a6a7 h5g5 a7a8q',
+          Side.white,
+        ).does(),
+        'helps a pawn become a queen',
+      );
+    });
+
+    test('the piece that is taken first is the one named', () {
+      // The knight falls, then bishops are traded.
+      final o = line(
+        '4kb2/3p4/2n5/4N3/1B6/8/3P4/4K3 w - - 0 1',
+        'e5c6 f8b4 c6b4',
+        Side.white,
+      );
+      expect(o.does(), 'wins a knight');
+    });
   });
 }

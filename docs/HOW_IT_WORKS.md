@@ -243,6 +243,8 @@ our own rules in the same spirit.
    - what the opponent's best reply or the better move attacks, if the attacked
      piece has to move or is taken in the engine's line,
    - a king that can no longer castle.
+
+   In an endgame it also says when a move pushes a passed pawn.
 3. If nothing concrete is found, it only says how the game changed and which move was
    better. It does not invent a reason.
 
@@ -444,7 +446,9 @@ the game review.
 **The explanation** (`lib/coach/mistake_reason.dart`) follows the engine's two lines,
 the one after your move and the one after the better move, until nobody can win
 anything back, and counts the pieces: "After Nc5, Rxd5 wins your queen. Qc6 moves your
-queen out of danger." If the engine's score disagrees with that count by more than 1.5
+queen out of danger." If the winning move attacks two pieces at once, or the king and a
+piece, it says so. "Avoids that" is only said when the engine's line after the better
+move does not lose the same piece. If the engine's score disagrees with that count by more than 1.5
 pawns, nothing is claimed. When the point of the better move only shows a few moves
 later, those moves are played on the board after you solve it.
 

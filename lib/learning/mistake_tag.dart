@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 
 import '../analysis/move_review.dart';
-import '../coach/chess_facts.dart' show losesCastlingByKingMove, pieceValue;
+import '../coach/chess_facts.dart'
+    show forkTargets, losesCastlingByKingMove, pieceValue;
 import '../coach/san_line.dart' show parseUciMove;
 import '../engine/engine_session.dart';
 import '../engine/score.dart';
@@ -325,52 +326,4 @@ int _capturedValue(Position pos, NormalMove move) {
   }
   if (target.color == piece.color) return 0; // castling
   return pieceValue(target.role);
-}
-
-/// The enemy pieces [move] attacks at once when it forks them: at least a
-/// piece worth winning (undefended, or worth more than the attacker) or the
-/// king. The forking piece must itself be safe from a profitable capture.
-/// Returns the attacked squares; two or more is a fork.
-List<Square> forkTargets(Position pos, Move move) {
-  if (move is! NormalMove || !pos.isLegal(move)) return const [];
-  final piece = pos.board.pieceAt(move.from);
-  if (piece == null) return const [];
-  final onto = pos.board.pieceAt(move.to);
-  if (onto != null && onto.color == piece.color) return const []; // castling
-
-  final next = pos.play(move);
-  final role = move.promotion ?? piece.role;
-  final moved = Piece(color: piece.color, role: role);
-  final enemy = piece.color.opposite;
-
-  // The forking piece must not simply be taken.
-  for (final entry in next.legalMoves.entries) {
-    if (!entry.value.has(move.to)) continue;
-    final capturer = next.board.pieceAt(entry.key);
-    if (capturer == null) continue;
-    final undefended = next.board.attacksTo(move.to, piece.color).isEmpty;
-    if (undefended || pieceValue(capturer.role) < pieceValue(role)) {
-      return const [];
-    }
-  }
-
-  final attacked = attacks(
-    moved,
-    move.to,
-    next.board.occupied,
-  ).intersect(next.board.bySide(enemy));
-  final targets = <Square>[];
-  for (final sq in attacked.squares) {
-    final t = next.board.pieceAt(sq)!;
-    if (t.role == Role.king) {
-      targets.add(sq);
-      continue;
-    }
-    final value = pieceValue(t.role);
-    final undefended = next.board.attacksTo(sq, enemy).isEmpty;
-    if (value >= 3 && (undefended || value > pieceValue(role))) {
-      targets.add(sq);
-    }
-  }
-  return targets;
 }
