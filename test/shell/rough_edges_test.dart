@@ -76,11 +76,11 @@ void main() {
 
     for (final (button, screen) in const [
       ('profile-connect', ProfileScreen()),
-      ('analyze-connect', ProfileScreen()),
       ('summary-connect', Scaffold(body: NoAccount())),
     ]) {
       testWidgets('$button connects on the spot', (t) async {
         final session = await show(t, screen);
+        expect(find.text('Connect chess.com'), findsOneWidget);
         await t.tap(key(button));
         await t.pumpAndSettle();
         await t.enterText(key('username-dialog-input'), 'alice');
