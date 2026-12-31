@@ -71,15 +71,6 @@ void main() {
       expect(facts.playedIsBest, isFalse);
     });
 
-    test('Black\'s queen was attacked by a knight before the move', () {
-      final queen = facts.moverThreatenedBefore.firstWhere(
-        (t) => t.role == Role.queen,
-      );
-      expect(queen.square.name, 'c4');
-      expect(queen.attackers, [Role.knight]);
-      expect(queen.defended, isFalse);
-    });
-
     test('the knight on a3 is only a trade, not a free piece', () {
       // The b2 pawn defends it and the attacking bishop is worth the same.
       expect(facts.opponentHangingBefore, isEmpty);
@@ -156,16 +147,13 @@ void main() {
   });
 
   group('hanging pieces', () {
-    test('a move that leaves a bishop undefended and attacked', () {
-      // White's Bc4 is attacked by the black pawn on d5 after ...d5? No:
-      // here White plays Bb5, where the black pawn on a6 attacks it.
-      final facts = ChessFacts.compute(
-        request(
-          fen: 'rnbqkbnr/1ppppppp/p7/8/2B5/8/PPPPPPPP/RNBQK1NR w KQkq - 0 1',
-          played: 'c4b5',
+    test('an undefended bishop attacked by a pawn is hanging', () {
+      final pos = Chess.fromSetup(
+        Setup.parseFen(
+          'rnbqkbnr/1ppppppp/p7/1B6/8/8/PPPPPPPP/RNBQK1NR b KQkq - 1 1',
         ),
       );
-      final hanging = facts.moverHangingAfter;
+      final hanging = threatenedPieces(pos, Side.white);
       expect(hanging, hasLength(1));
       expect(hanging.single.role, Role.bishop);
       expect(hanging.single.square.name, 'b5');

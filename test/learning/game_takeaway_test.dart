@@ -16,6 +16,7 @@ FlaggedMove slip(
   int? mateIn,
   List<MistakeTag> tags = const [MistakeTag.other],
   MoveQuality quality = MoveQuality.blunder,
+  GamePhase phase = GamePhase.middlegame,
 }) => FlaggedMove(
   gameId: 'g',
   ply: ply,
@@ -31,7 +32,7 @@ FlaggedMove slip(
   quality: quality,
   isMiss: false,
   tags: tags,
-  phase: GamePhase.middlegame,
+  phase: phase,
   color: Chess.fromSetup(Setup.parseFen(fen)).turn,
   timestamp: 0,
 );
@@ -73,9 +74,16 @@ FlaggedMove hangsBishop(int ply, double loss) => slip(
 );
 
 /// Nothing on the board explains it.
-FlaggedMove quiet(int ply, double loss) => slip(
+FlaggedMove quiet(
+  int ply,
+  double loss, {
+  int? cp,
+  GamePhase phase = GamePhase.middlegame,
+}) => slip(
   ply,
   loss,
+  cp: cp,
+  phase: phase,
   fen: '4k3/8/8/8/8/8/3P4/K7 w - - 0 1',
   played: 'a1b1',
   best: 'd2d4',
@@ -106,10 +114,12 @@ void main() {
     expect(t.times, 2);
     expect(t.mistakes, 3);
     expect(t.costliest!.ply, 31);
+    // The move shown is one the lesson is about.
+    expect(t.example!.ply, 9);
     expect(
       t.text,
-      'Twice, your move let your opponent win something. '
-      'Before each move, check what your opponent could take or attack after it.',
+      'Twice, your move let your opponent win something, such as a piece on '
+      'move 8. Before each move, check what your opponent could take or attack after it.',
     );
   });
 
@@ -247,5 +257,55 @@ void main() {
       quality: MoveQuality.inaccuracy,
     );
     expect(takeaway([inaccuracy]).title, 'Well played!');
+  });
+
+  test('without a pattern it says when in the game the mistakes came', () {
+    final t = takeaway([
+      quiet(9, 0.3, phase: GamePhase.opening),
+      quiet(31, 0.2),
+      quiet(35, 0.25),
+      quiet(41, 0.2),
+    ]);
+    expect(t.lesson, isNull);
+    expect(t.title, 'Slow down in the middlegame');
+    expect(t.text, startsWith('3 of your 4 mistakes came in the middlegame.'));
+    expect(t.example!.ply, 35);
+    // Spread over the game, that says nothing.
+    final spread = takeaway([
+      quiet(9, 0.3, phase: GamePhase.opening),
+      quiet(31, 0.2),
+      quiet(71, 0.25, phase: GamePhase.endgame),
+    ]);
+    expect(spread.title, 'One move to remember');
+    expect(spread.text, startsWith('Move 1 cost you more than any other.'));
+  });
+
+  test('a lead that was given back is its own advice', () {
+    final t = takeaway([quiet(31, 0.4, cp: 700)]);
+    expect(t.title, 'Careful when you are ahead');
+    expect(t.text, startsWith('You were ahead, and move 1 gave much of it'));
+  });
+
+  test('every pattern with a habit has one, and "other" has none', () {
+    expect(Lesson.against(MistakeTag.hangingPiece), Lesson.protect);
+    expect(Lesson.against(MistakeTag.missedMate), Lesson.missedMate);
+    expect(Lesson.against(MistakeTag.kingSafety), Lesson.castle);
+    expect(Lesson.against(MistakeTag.other), isNull);
+  });
+
+  test('a queen that attacks the king and a rook is a double attack', () {
+    final t = takeaway([
+      slip(
+        4,
+        0.4,
+        fen: 'rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2',
+        played: 'g7g6',
+        best: 'b8c6 f1c4 g7g6 h5f3 g8f6 g1e2 f8g7',
+        reply: 'h5e5 d8e7 e5h8 b8c6 b1c3 g8f6 d2d3',
+        cp: -24,
+        phase: GamePhase.opening,
+      ),
+    ]);
+    expect(t.lesson, Lesson.allowedFork);
   });
 }

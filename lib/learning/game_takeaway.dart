@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 
+import '../analysis/special_moves.dart' show Standing;
 import '../coach/chess_facts.dart' show pieceValue;
+import '../coach/mistake_reason.dart';
 import '../coach/san_line.dart' show parseUciMove;
 import 'game_profile.dart';
 import 'mistake_tag.dart';
@@ -72,8 +74,10 @@ enum Lesson {
     final matedIn = reason?.matedIn;
     if (matedIn != null) return matedIn <= maxMate ? allowedMate : null;
     final mate = m.mateIn;
-    if (mate != null && m.tags.contains(MistakeTag.missedMate)) {
-      return mate <= maxMate ? missedMate : null;
+    if (mate != null &&
+        mate <= maxMate &&
+        m.tags.contains(MistakeTag.missedMate)) {
+      return missedMate;
     }
 
     final loses = reason?.loses;
@@ -84,22 +88,59 @@ enum Lesson {
         ? 0
         : math.max(0, wins.net - _taken(m));
     if (lost > 0 && lost >= missed) {
-      return m.tags.contains(MistakeTag.allowedFork) ? allowedFork : protect;
+      return m.tags.contains(MistakeTag.allowedFork) || reason?.fork != null
+          ? allowedFork
+          : protect;
     }
     if (missed > 0) {
-      return m.tags.contains(MistakeTag.missedFork) ? fork : capture;
+      return m.tags.contains(MistakeTag.missedFork) ||
+              reason?.winsByFork != null
+          ? fork
+          : capture;
     }
     // Something was lost, but too deep to spot.
     if (loses != null || wins != null) return null;
     return m.tags.contains(MistakeTag.kingSafety) ? castle : null;
   }
 
-  /// "3 times, your move let your opponent win something."
-  String happened(int times) => switch (times) {
-    1 => 'Once, $_happened.',
-    2 => 'Twice, $_happened.',
-    _ => '$times times, $_happened.',
+  /// The habit against mistakes with the pattern [tag], where there is one.
+  static Lesson? against(MistakeTag tag) => switch (tag) {
+    MistakeTag.hangingPiece || MistakeTag.blunderedQueen => protect,
+    MistakeTag.missedCapture => capture,
+    MistakeTag.missedMate => missedMate,
+    MistakeTag.allowedMate => allowedMate,
+    MistakeTag.missedFork => fork,
+    MistakeTag.allowedFork => allowedFork,
+    MistakeTag.kingSafety => castle,
+    MistakeTag.openingDevelopment ||
+    MistakeTag.endgameSlip ||
+    MistakeTag.other => null,
   };
+
+  /// "Twice, your move let your opponent win something, such as a knight on
+  /// move 27.", with [example] one of those moves.
+  String happened(int times, FlaggedMove example) {
+    final often = switch (times) {
+      1 => 'Once',
+      2 => 'Twice',
+      _ => '$times times',
+    };
+    final what = switch (this) {
+      protect => example.reason?.loses?.what(atOnce: false),
+      capture => example.reason?.wins?.what(atOnce: false),
+      _ => null,
+    };
+    if (what == null) return '$often, $_happened.';
+    final some = times == 1
+        ? what
+        : 'something, such as $what on move ${example.moveNumber}';
+    return switch (this) {
+      protect => '$often, your move let your opponent win $some.',
+      _ =>
+        '$often, you could have won $some${times == 1 ? '' : ','} and played '
+            'another move.',
+    };
+  }
 }
 
 /// What the move played took, in points.
@@ -133,13 +174,16 @@ int _taken(FlaggedMove m) {
 }
 
 /// What one side can take away from one game: a single lesson, and the move
-/// that cost the most.
+/// that shows it.
 class GameTakeaway {
   const GameTakeaway._({
     required this.mistakes,
     this.lesson,
     this.times = 0,
+    this.example,
     this.costliest,
+    this.phase,
+    this.inPhase = 0,
     this.tooShort = false,
   });
 
@@ -155,8 +199,17 @@ class GameTakeaway {
   /// How often [lesson] applied.
   final int times;
 
+  /// The move to look at: the one that cost the most among those the text is
+  /// about. Null without mistakes.
+  final FlaggedMove? example;
+
   /// The move that lost the most winning chances; null without mistakes.
   final FlaggedMove? costliest;
+
+  /// Without a [lesson]: the part of the game with most of the mistakes
+  /// ([inPhase] of them).
+  final GamePhase? phase;
+  final int inPhase;
 
   factory GameTakeaway.of(GameProfile game) {
     // A short checkmate let go is worth a look even when the game stayed won.
@@ -178,10 +231,13 @@ class GameTakeaway {
 
     final times = <Lesson, int>{};
     final cost = <Lesson, double>{};
+    final shown = <Lesson, FlaggedMove>{};
     final lastLost = <(Role, Square), int>{};
     for (final m in moves) {
       final lesson = Lesson.of(m);
       if (lesson == null) continue;
+      final so = shown[lesson];
+      if (so == null || m.winLoss > so.winLoss) shown[lesson] = m;
       cost[lesson] = (cost[lesson] ?? 0) + m.winLoss;
       if (lesson == Lesson.protect) {
         final piece = _firstLost(m);
@@ -200,10 +256,33 @@ class GameTakeaway {
       if (times[l]! < 2 && l != main) continue;
       if (best == null || cost[l]! > cost[best]!) best = l;
     }
+    if (best != null) {
+      return GameTakeaway._(
+        mistakes: mistakes,
+        lesson: best,
+        times: times[best]!,
+        example: shown[best],
+        costliest: costliest,
+      );
+    }
+    // No pattern on the board, but perhaps one in the game.
+    final serious = moves.where((m) => m.serious).toList();
+    if (!_lostTheLead(costliest) && serious.length >= _enoughForPhase) {
+      for (final phase in GamePhase.values) {
+        final there = serious.where((m) => m.phase == phase).toList();
+        if (there.length * 3 < serious.length * 2) continue;
+        return GameTakeaway._(
+          mistakes: mistakes,
+          phase: phase,
+          inPhase: there.length,
+          example: there.reduce((a, b) => b.winLoss > a.winLoss ? b : a),
+          costliest: costliest,
+        );
+      }
+    }
     return GameTakeaway._(
       mistakes: mistakes,
-      lesson: best,
-      times: times[best] ?? 0,
+      example: costliest,
       costliest: costliest,
     );
   }
@@ -211,17 +290,51 @@ class GameTakeaway {
   /// With fewer moves than this, a clean game says nothing.
   static const _enoughMoves = 5;
 
-  String get title => costliest == null
-      ? (tooShort ? 'A very short game' : 'Well played!')
-      : lesson?.title ?? 'One move to remember';
+  /// With fewer mistakes than this, where they happened says nothing.
+  static const _enoughForPhase = 3;
+
+  /// [m] was played from a winning position and gave a good part of it back.
+  static bool _lostTheLead(FlaggedMove m) {
+    if (m.reason case MistakeReason(:final before?, :final after?)) {
+      return Standing.of(before) == Standing.winning &&
+          Standing.of(after) != Standing.winning &&
+          before - after >= 0.15;
+    }
+    return false;
+  }
+
+  String get title {
+    final m = costliest;
+    if (m == null) return tooShort ? 'A very short game' : 'Well played!';
+    if (lesson case final l?) return l.title;
+    if (phase case final p?) return 'Slow down in the ${p.label.toLowerCase()}';
+    return _lostTheLead(m)
+        ? 'Careful when you are ahead'
+        : 'One move to remember';
+  }
 
   String get text {
-    if (costliest == null) {
+    final m = costliest;
+    if (m == null) {
       return tooShort
           ? 'There were too few moves to learn something from.'
           : 'You made no mistakes or blunders in this game.';
     }
-    if (lesson case final l?) return '${l.happened(times)} ${l.habit}';
-    return 'This move cost you more than any other. Take another look at it.';
+    if (lesson case final l?) {
+      return '${l.happened(times, example!)} ${l.habit}';
+    }
+    if (phase case final p?) {
+      final where = 'in the ${p.label.toLowerCase()}';
+      return '${inPhase == mistakes ? 'All $mistakes of your mistakes' : '$inPhase of your $mistakes mistakes'} '
+          'came $where. Take more time there, and look for your opponent\'s '
+          'best reply before you move.';
+    }
+    if (_lostTheLead(m)) {
+      return 'You were ahead, and move ${m.moveNumber} gave much of it back. '
+          'When you are winning, look for your opponent\'s best reply before '
+          'you move.';
+    }
+    return 'Move ${m.moveNumber} cost you more than any other. Take another '
+        'look at it, and find a better one.';
   }
 }
