@@ -1,6 +1,7 @@
 import 'package:knight_buddy/analysis/explore_controller.dart';
 import 'package:knight_buddy/analysis/move_review.dart';
 import 'package:knight_buddy/analysis/opening_book.dart';
+import 'package:knight_buddy/engine/score.dart';
 import 'package:knight_buddy/engine/uci_engine.dart';
 import 'package:knight_buddy/models/parsed_game.dart';
 import 'package:dartchess/dartchess.dart';
@@ -169,6 +170,35 @@ void main() {
     await pumpEventQueue();
     expect(c.gameOver, 'Checkmate. Black wins.');
     expect(c.bestMove, isNull);
+    expect(c.eval!.score, const Score.checkmate(Side.black));
+    // The last move gets its verdict too, although nothing before it had been
+    // looked at yet.
+    expect(c.review!.playedSan, 'Qh4#');
+  });
+
+  test('a draw in the line is level', () async {
+    const ends = {
+      // position, last move
+      '7k/8/6K1/8/8/8/8/5Q2 w - - 0 1': 'Qf7', // stalemate
+      '7k/8/8/8/8/8/6p1/7K w - - 0 1': 'Kxg2', // only the kings are left
+      '7k/8/8/8/8/8/8/R6K w - - 99 80': 'Ra2', // fifty moves
+    };
+    for (final MapEntry(key: fen, value: move) in ends.entries) {
+      final c = ExploreController(
+        game: ParsedGame.fromPgn('[FEN "$fen"]\n\n1. $move *'),
+        baseIndex: 0,
+        gameEvals: [null, null],
+        startEngine: () async => scriptedEngine(cp: {key(fen): 900}),
+        replyPause: Duration.zero,
+      );
+      addTearDown(c.dispose);
+      c.play(san(c, move));
+      await pumpEventQueue();
+      expect(c.gameOver, isNotNull, reason: move);
+      expect(c.eval!.score, const Score.cp(0), reason: move);
+      expect(c.replyPending, isFalse, reason: move);
+      expect(c.line, hasLength(1), reason: move);
+    }
   });
 
   test('no engine: a calm message, the line still works', () async {

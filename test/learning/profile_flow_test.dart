@@ -1,3 +1,5 @@
+import 'package:chessground/chessground.dart';
+import 'package:knight_buddy/screens/review/review_coach.dart';
 import 'package:knight_buddy/data/app_session.dart';
 import 'package:knight_buddy/engine/engine_scope.dart';
 import 'package:knight_buddy/learning/mistake_tag.dart';
@@ -117,10 +119,77 @@ void main() {
     }
 
     testWidgets('the opponent\'s mistakes are never your puzzles', (t) async {
-      await open(t, user: 'TestPlayerTwo', orientation: Side.white);
+      await open(t, user: 'someoneelse', orientation: Side.white);
       await openTakeaway(t);
       expect(find.text('For testopponent'), findsOneWidget);
       expect(find.byKey(const Key('takeaway-practice')), findsNothing);
+    });
+
+    testWidgets('turning the board does not change who you are', (t) async {
+      Side you() => t.widget<ReviewCoach>(find.byType(ReviewCoach)).you;
+      String counter() =>
+          t.widget<Text>(find.byKey(const Key('flag-counter'))).data!;
+      Future<void> flip() async {
+        await t.tap(find.byKey(const Key('flip-board')));
+        await t.pumpAndSettle();
+      }
+
+      await open(t, user: 'TestPlayerTwo');
+      final before = counter();
+      await flip();
+      expect(
+        t.widget<Chessboard>(find.byType(Chessboard)).orientation,
+        Side.white,
+      );
+      expect(you(), Side.black);
+      expect(counter(), before);
+      await openTakeaway(t);
+      expect(find.text('For TestPlayerTwo'), findsOneWidget);
+      expect(find.byKey(const Key('takeaway-practice')), findsOneWidget);
+
+      // Between other people, it is about the player at the bottom.
+      await t.pumpWidget(const SizedBox());
+      await open(t, user: 'someoneelse');
+      expect(you(), Side.black);
+      await flip();
+      expect(you(), Side.white);
+    });
+
+    testWidgets('a game against the coach is yours from any side', (t) async {
+      await t.pumpWidget(
+        EngineScope(
+          startEngine: () async => realGameEngine(),
+          child: MaterialApp(
+            home: GameViewer(
+              game: ParsedGame.fromPgn(
+                '[Event "Game against the coach"]\n[White "Coach (800)"]\n'
+                '[Black "You"]\n\n1. e4 e5 *',
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.widget<ReviewCoach>(find.byType(ReviewCoach)).you, Side.black);
+    });
+
+    testWidgets('a puzzle stays yours when the board is turned', (t) async {
+      await t.pumpWidget(
+        EngineScope(
+          startEngine: () async => realGameEngine(),
+          child: MaterialApp(
+            home: GameViewer(
+              game: ParsedGame.fromPgn(realGamePgn),
+              initialOrientation: Side.black,
+              isPuzzle: true,
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('flip-board')));
+      await t.pumpAndSettle();
+      expect(t.widget<ReviewCoach>(find.byType(ReviewCoach)).you, Side.black);
     });
 
     testWidgets('a game the profile does not keep has no practice', (t) async {

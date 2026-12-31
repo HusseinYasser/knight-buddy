@@ -27,7 +27,7 @@ class ReviewCoach extends StatelessWidget {
   /// The half-move on the board (0 = the start position).
   final int index;
 
-  /// The side at the bottom of the board, the one the coach talks to.
+  /// The side the coach talks to, whichever way the board is turned.
   final Side you;
   final bool isPuzzle;
 

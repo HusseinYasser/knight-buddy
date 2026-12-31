@@ -132,6 +132,10 @@ them. Only **Connect** makes that account yours.
 You can paste any game as PGN, the standard text format for chess games. It is
 analyzed the same way, but **never counts in your profile**.
 
+Before a pasted game is read, `lib/models/pgn_moves.dart` checks every word among
+the moves. Something that is not a move, such as the Spanish `Cf3`, is refused
+with a message that names it, because skipping it would show another game.
+
 ### Inside the app
 
 Both become a `ParsedGame` (`lib/models/parsed_game.dart`): the players and other

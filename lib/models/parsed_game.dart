@@ -1,5 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 
+import 'pgn_moves.dart';
+
 /// One half-move of a game with the position reached after it.
 class PlyInfo {
   const PlyInfo({
@@ -187,11 +189,11 @@ class ParsedGame {
 
   static const tooLong = 'This is too long. Paste one game at a time.';
 
-  /// Parses the first game in [pgn]. Throws [FormatException] on bad input,
-  /// and for anything but standard chess.
+  /// Parses the first game in [pgn]. Throws [FormatException] on bad input (a
+  /// word that is not a move too, see [plainPgn]), and for anything but standard chess.
   factory ParsedGame.fromPgn(String pgn) {
     if (pgn.length > maxLength) throw const FormatException(tooLong);
-    final game = PgnGame.parsePgn(_firstGame(pgn));
+    final game = PgnGame.parsePgn(plainPgn(_firstGame(pgn)));
     final variant = game.headers['Variant'];
     if (_isVariant(variant)) {
       throw FormatException(

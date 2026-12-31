@@ -20,12 +20,30 @@ class FfiEngine implements UciEngine {
   /// How long a dispose waits for the native engine to really be gone.
   static const _shutdownPatience = Duration(seconds: 5);
 
-  static Future<FfiEngine> start() async {
+  /// How long the native engine may take to report that it is ready. It never
+  /// does when it could not be started, and everything else waits for it.
+  static const _startLimit = Duration(seconds: 20);
+
+  /// [create] and [limit] are for tests.
+  static Future<FfiEngine> start({
+    Future<Stockfish> Function() create = stockfishAsync,
+    Duration limit = _startLimit,
+  }) async {
     final deadline = DateTime.now().add(_startPatience);
     while (true) {
       try {
         // Resolves once the native engine reports it is ready.
-        return FfiEngine._(await stockfishAsync());
+        final starting = create();
+        return FfiEngine._(
+          await starting.timeout(
+            limit,
+            onTimeout: () {
+              // Should it come after all, it must not keep the only slot.
+              starting.then((late) => late.dispose(), onError: (_) {}).ignore();
+              throw const EngineException('The engine did not start');
+            },
+          ),
+        );
       } on StateError catch (e) {
         // The package keeps one engine at a time and frees its slot a moment
         // after `quit`, so a start right behind a dispose has to wait a little.
