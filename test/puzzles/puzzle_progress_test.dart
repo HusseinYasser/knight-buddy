@@ -89,16 +89,21 @@ void main() {
       expect(store.progressOf('a').attempts, 5);
     });
 
-    test('a wrong or helped solve goes back to box 1, due at once', () async {
-      await store.record('a', solved: true, clean: true, now: _day);
-      await store.record('a', solved: true, clean: true, now: _day);
-      await store.record('a', solved: true, clean: false, now: _day);
-      final p = store.progressOf('a');
-      expect(p.box, 1);
-      expect(p.streak, 0);
-      expect(p.solved, isTrue);
-      expect(p.isDue(_day), isTrue);
-    });
+    test(
+      'a wrong or helped solve goes back to box 1, due in a few hours',
+      () async {
+        await store.record('a', solved: true, clean: true, now: _day);
+        await store.record('a', solved: true, clean: true, now: _day);
+        await store.record('a', solved: true, clean: false, now: _day);
+        final p = store.progressOf('a');
+        expect(p.box, 1);
+        expect(p.streak, 0);
+        expect(p.solved, isTrue);
+        // Not in the next session, but later that day.
+        expect(p.isDue(_day.add(const Duration(minutes: 30))), isFalse);
+        expect(p.isDue(_day.add(const Duration(hours: 4))), isTrue);
+      },
+    );
 
     test('giving up counts as a try but not as solved', () async {
       await store.record('a', solved: false, clean: false, now: _day);

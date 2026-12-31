@@ -478,14 +478,15 @@ a level: **Easy** (500 to 1099), **Medium** (1100 to 1599) or **Hard** (1600 to 
 
 | Clean solves in a row | Comes back after |
 |---|---|
-| Not clean | ready again at once |
+| Not clean | 4 hours |
 | 1 | 1 day |
 | 2 | 3 days |
 | 3 | 7 days |
 | 4 or more | 21 days |
 
 (After a miss, the first clean solve brings it back after 1 day.) In a session,
-puzzles that are due come first, with a new one after every two.
+puzzles that are due come first, with a new one after every two. **Train more** at the
+end of a session starts the next one.
 
 New ones from your games (`lib/puzzles/puzzle_queue.dart`) start with your most common
 weak spot and your newest games, but a session is not ten times the same lesson:

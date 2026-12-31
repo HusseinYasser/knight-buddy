@@ -47,6 +47,7 @@ class PuzzleSolverScreen extends StatefulWidget {
     this.pickNext,
     this.onResult,
     this.rounds,
+    this.more,
   }) : assert(puzzles.length > 0);
 
   final List<Puzzle> puzzles;
@@ -72,6 +73,10 @@ class PuzzleSolverScreen extends StatefulWidget {
 
   /// The button that closes the session: names the screen it goes back to.
   final String doneLabel;
+
+  /// The puzzles for another session after this one; empty when none is left.
+  /// Null when there is no going on.
+  final List<Puzzle> Function()? more;
 
   @override
   State<PuzzleSolverScreen> createState() => _PuzzleSolverScreenState();
@@ -495,6 +500,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     if (_index + 1 >= _puzzles.length) {
       final rounds = widget.rounds;
       if (rounds != null) _nextBatch = rounds.next(_seen, rounds.size);
+      if (widget.more case final more?) _nextBatch = more();
       setState(() => _finished = true);
       return;
     }
@@ -784,6 +790,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
         clean: _clean,
         total: _puzzles.length,
         doneLabel: widget.doneLabel,
+        onMore: _nextBatch.isEmpty ? null : () => _startRound(_nextBatch),
       );
     }
     return RoundSummary(
