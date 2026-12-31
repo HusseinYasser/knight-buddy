@@ -5,8 +5,8 @@ Windows; the steps below were tried on Linux.
 
 ## 1. Get ready
 
-1. Install [Flutter](https://docs.flutter.dev/get-started/install) (stable). The
-   automatic checks use version 3.50.3.
+1. Install [Flutter](https://docs.flutter.dev/get-started/install) (stable), in
+   the version that `pubspec.yaml` names under `environment`.
 2. Get the code and, in its folder, run `flutter pub get`.
 3. Run `flutter doctor` and fix what it reports for the kind of device you want.
 
@@ -111,8 +111,8 @@ pull request releases nothing: only a version tag starts a release.
    ```bash
    git tag v1.0.0 && git push origin v1.0.0
    ```
-   GitHub checks the tag, runs the tests and builds the app. The unsigned file
-   stays with that run for 7 days. Phones do not install it.
+   GitHub checks that the tag is the app's version and builds the app. The
+   unsigned file stays with that run for 7 days. Phones do not install it.
 3. When the run is done, sign it. The script downloads the file, asks for the
    key's password, checks the result and uploads it as a **draft** release:
    ```bash

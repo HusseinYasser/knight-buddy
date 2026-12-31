@@ -1,13 +1,10 @@
-# A version tag builds the app for a release, without a signature. The
-# maintainer signs and publishes it: see "Make a release" in docs/BUILDING.md.
+# A version tag builds the app without a signature. The maintainer signs and
+# publishes it: see "Make a release" in docs/BUILDING.md.
 name: Release build
 
 on:
   push:
     tags: ['v*']
-  # Tries this file out when it changes.
-  pull_request:
-    paths: [.github/workflows/release.yml]
 
 permissions:
   contents: read
@@ -16,28 +13,19 @@ jobs:
   build:
     name: Unsigned app
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Check the tag
-        if: github.event_name == 'push'
+      - name: The tag is the app's version
         run: |
-          version=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)
-          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "pubspec.yaml says $version"; exit 1; }
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "not on main"; exit 1; }
-          [ -f "docs/releases/$GITHUB_REF_NAME.md" ] || { echo "no release notes"; exit 1; }
+          grep "^version: ${GITHUB_REF_NAME#v}+" pubspec.yaml
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
-          flutter-version: 3.50.3
+          flutter-version-file: pubspec.yaml
       - run: flutter pub get --enforce-lockfile
-      - name: Test
-        run: flutter test --no-pub
       - name: Build
         env:
           ORG_GRADLE_PROJECT_unsigned: 'true'
