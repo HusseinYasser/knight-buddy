@@ -193,6 +193,109 @@ void main() {
     });
   });
 
+  group('a line that wins something is played to that point', () {
+    List<String> solution(
+      String fen,
+      List<String> pv, {
+      required String played,
+      required int cp,
+      int? mateIn,
+    }) => puzzleFromMistake(
+      flagged(
+        fen: fen,
+        played: played,
+        best: pv.first,
+        pv: pv,
+        loss: 400,
+        tags: const [MistakeTag.other],
+        evalBefore: cp,
+        mateIn: mateIn,
+      ),
+    )!.solution;
+
+    const fork = 'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1';
+
+    test('a fork: the check, then the rook', () {
+      expect(
+        solution(
+          fork,
+          // The engine's line goes on; the puzzle does not.
+          ['b5c7', 'e8d7', 'c7a8', 'd7c6', 'e1e2'],
+          played: 'b5a3',
+          cp: 300,
+        ),
+        ['b5c7', 'e8d7', 'c7a8'],
+      );
+    });
+
+    test('three moves at most', () {
+      const fen =
+          'rnbqkb1r/pppp2pp/3P2n1/5p2/5P2/2P5/PP4PP/RNBQKBNR w KQkq - 1 8';
+      const line = ['d1e2', 'e8f7', 'e2c4', 'f7e8', 'd6c7'];
+      expect(solution(fen, line, played: 'd1d3', cp: 100), line);
+    });
+
+    test('a pawn that promotes', () {
+      expect(
+        solution(
+          '7k/8/1P6/8/8/8/8/K5n1 w - - 0 1',
+          ['b6b7', 'h8g7', 'b7b8q', 'g7f7'],
+          played: 'a1a2',
+          cp: 700,
+        ),
+        ['b6b7', 'h8g7', 'b7b8q'],
+      );
+    });
+
+    test('a reply that only settles the win is not asked for', () {
+      // Rxa8 takes the knight back: a rook for a knight, one reply later.
+      final p = puzzleFromMistake(
+        flagged(
+          fen: 'r3k2r/8/8/1N6/8/8/8/1R2K1R1 w - - 0 1',
+          played: 'b5a3',
+          best: 'b5c7',
+          pv: const ['b5c7', 'e8d7', 'c7a8', 'h8a8', 'g1g7'],
+          tags: const [MistakeTag.missedFork],
+          evalBefore: 500,
+          mateIn: null,
+        ),
+      )!;
+      expect(p.solution, ['b5c7', 'e8d7', 'c7a8']);
+      expect(p.mistake!.reason!.followUp, ['e8d7', 'c7a8', 'h8a8']);
+    });
+
+    test('a quiet move on the way: only the first move is asked for', () {
+      expect(
+        solution(
+          'r1bqk2r/pp2bppp/2n5/1N1np3/8/3Q4/PPP1BPPP/RNB2RK1 w kq - 2 10',
+          ['d3d5', 'e8g8', 'd5d1', 'd8d1', 'e2d1'],
+          played: 'e2f3',
+          cp: 300,
+        ),
+        ['d3d5'],
+      );
+    });
+
+    test('nothing won, no line or a damaged one: one move', () {
+      List<String> s(List<String> pv, {int cp = 300}) => puzzleFromMistake(
+        flagged(
+          fen: fork,
+          played: 'b5a3',
+          best: 'b5c7',
+          pv: pv,
+          tags: const [MistakeTag.missedFork],
+          evalBefore: cp,
+          mateIn: null,
+        ),
+      )!.solution;
+      expect(s(const []), ['b5c7']);
+      expect(s(const ['b5c7', 'e8d7', 'c7e6']), ['b5c7']);
+      expect(s(const ['b5c7', 'e8e1', 'c7a8']), ['b5c7']);
+      // The engine does not believe in the win.
+      expect(s(const ['b5c7', 'e8d7', 'c7a8'], cp: -190), ['b5c7']);
+    });
+  });
+
   group('rejected', () {
     PuzzleVerdict verdict(FlaggedMove m) => judgeMistake(m);
 

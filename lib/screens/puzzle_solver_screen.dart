@@ -325,7 +325,8 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     final String text;
     if (instead != null) {
       final reason = _reason;
-      text = reason != null && reason.concrete
+      // The reason is about the first move, so not when a later one differs.
+      text = reason != null && reason.concrete && _run.line.length == 1
           ? [
               'That works too.',
               reason.problem(you: puzzle.side),
@@ -351,7 +352,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
 
   /// The move from the game, tried again: what is wrong with it.
   String? _sameAsInGame(Move move) {
-    if (move.uci != _puzzle.playedUci) return null;
+    if (_run.line.isNotEmpty || move.uci != _puzzle.playedUci) return null;
     final reason = _reason;
     if (reason == null || (reason.loses == null && reason.matedIn == null)) {
       return 'That is what you played in the game. Look for something better.';
@@ -360,12 +361,13 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
         '${reason.problem(you: _puzzle.side)}';
   }
 
-  /// Plays the next moves of the engine's line, when the point of the solution
-  /// only shows a few moves later. They can be stepped through afterwards.
+  /// Plays what is left of the engine's line after the solution, when its point
+  /// only shows then (the opponent's last reply, for example). They can be stepped through afterwards.
   Future<void> _playFollowUp() async {
     if (_puzzle.mateIn != null) return;
-    final moves = _reason?.followUp ?? const <String>[];
-    if (moves.isEmpty) return;
+    final found = _puzzle.solution.length - 1;
+    final moves = [...?_reason?.followUp.skip(found)];
+    if (moves.isEmpty || _run.position.isGameOver) return;
     final run = _run;
     setState(() => _showing = true);
     for (final uci in moves) {

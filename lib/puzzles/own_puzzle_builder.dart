@@ -138,15 +138,16 @@ List<Puzzle> ownPuzzles(Iterable<GameProfile> games) {
   ];
 }
 
-/// The engine's move, extended into the whole line only when it is a forced
-/// mate of at most [PuzzleRules.maxMateMoves] moves that replays legally and
-/// ends in checkmate. Anything else is a single move: after the first move the
-/// alternatives are too often just as good for "not that one" to be fair.
+/// The engine's move, extended when the line has a clear end: a forced mate of
+/// at most [PuzzleRules.maxMateMoves] moves that replays legally and ends in
+/// checkmate, or pieces won or a pawn promoted for good (see [_winningLine]).
+/// Anything else is a single move: without such an end the alternatives are
+/// too often just as good for "not that one" to be fair.
 List<String> _solutionFor(FlaggedMove m) {
   final best = m.bestUci!;
   final mate = m.mateIn;
-  if (mate == null ||
-      mate > PuzzleRules.maxMateMoves ||
+  if (mate == null) return _winningLine(m);
+  if (mate > PuzzleRules.maxMateMoves ||
       m.pv.length < 2 * mate - 1 ||
       m.pv.first != best) {
     return [best];
@@ -163,4 +164,37 @@ List<String> _solutionFor(FlaggedMove m) {
   } on Object {
     return [best];
   }
+}
+
+/// The engine's line up to the user's last move that is needed to win
+/// something, at most three of theirs (see [MistakeReason.followUp]). When the
+/// win is only safe after one more reply, that reply is shown, not asked for.
+///
+/// The user's later moves must all take, check or promote. A quiet move in the
+/// middle is one of many that would do, and nothing to find.
+List<String> _winningLine(FlaggedMove m) =>
+    _winningLines[m] ??= _findWinningLine(m);
+
+/// Worked out once for each mistake: the screens ask for every puzzle again
+/// whenever they are drawn.
+final _winningLines = Expando<List<String>>();
+
+List<String> _findWinningLine(FlaggedMove m) {
+  final best = m.bestUci!;
+  final followUp = m.reason?.followUp ?? const [];
+  if (m.pv.firstOrNull != best || followUp.length < 2) return [best];
+  final line = [best, ...followUp.take(followUp.length ~/ 2 * 2)];
+  Position pos = Chess.fromSetup(Setup.parseFen(m.fenBefore));
+  for (final (i, uci) in line.indexed) {
+    final move = parseUciMove(pos, uci);
+    if (move is! NormalMove) return [best];
+    final pieces = pos.board.occupied.size;
+    pos = pos.play(move);
+    final forcing =
+        pos.isCheck ||
+        move.promotion != null ||
+        pos.board.occupied.size < pieces;
+    if (i > 0 && i.isEven && !forcing) return [best];
+  }
+  return line;
 }

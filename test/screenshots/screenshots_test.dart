@@ -355,6 +355,7 @@ void main() {
     );
     await go(t, PuzzleSolverScreen(puzzles: puzzles.sublist(first, first + 5)));
     await play(t, 'd1f3');
+    await play(t, 'a2b3');
   });
 
   shot('themes', (t) async {

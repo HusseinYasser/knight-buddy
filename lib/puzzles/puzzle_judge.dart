@@ -68,8 +68,10 @@ class EnginePuzzleJudge implements PuzzleJudge {
   @override
   Future<JudgeAnswer> judge(Puzzle puzzle, Position before, Move played) async {
     if (_disposed) return JudgeAnswer.unknown;
-    // The move that went wrong in the game is never "also good".
-    if (puzzle.playedUci != null && puzzle.playedUci == played.uci) {
+    // The move that went wrong in the game is never "also good". Later in the
+    // line the same squares are another move.
+    final first = before.fen == Chess.fromSetup(Setup.parseFen(puzzle.fen)).fen;
+    if (first && puzzle.playedUci == played.uci) {
       return JudgeAnswer.wrong;
     }
     try {
@@ -85,7 +87,9 @@ class EnginePuzzleJudge implements PuzzleJudge {
       final score = reply.score;
       if (mustMate) return _answer(_mates(score, mover));
 
-      final stored = puzzle.bestCp;
+      // The stored score is for the start. Further on the engine sees more, so
+      // both moves are measured from the position they are played in.
+      final stored = first ? puzzle.bestCp : null;
       final bestWin = stored != null
           ? Score.cp(mover == Side.white ? stored : -stored)
                 .winProbabilityFor(mover)

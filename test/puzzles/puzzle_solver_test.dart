@@ -83,6 +83,36 @@ void main() {
     ),
   )!;
 
+  /// The same fork with a second rook, which takes the knight in the end.
+  Puzzle tradedFork() => puzzleFromMistake(
+    const FlaggedMove(
+      gameId: 'g',
+      ply: 43,
+      fenBefore: 'r3k2r/8/8/1N6/8/8/8/1R2K1R1 w - - 0 1',
+      playedUci: 'b5a3',
+      bestUci: 'b5c7',
+      pv: ['b5c7', 'e8d7', 'c7a8', 'h8a8'],
+      replyPv: ['a8a3'],
+      explained: true,
+      evalBeforeCp: 500,
+      evalLossCp: 900,
+      winLoss: 0.6,
+      quality: MoveQuality.blunder,
+      isMiss: false,
+      tags: [MistakeTag.missedFork],
+      phase: GamePhase.endgame,
+      color: Side.white,
+      timestamp: 1,
+    ),
+  )!;
+
+  /// Both moves of a fork, with the reply in between.
+  Future<void> solveFork(WidgetTester t) async {
+    await tapMove(t, 'b5c7');
+    await t.pump(const Duration(milliseconds: 700));
+    await tapMove(t, 'c7a8');
+  }
+
   for (final size in const [Size(411, 914), Size(360, 640), Size(740, 360)]) {
     testWidgets('the coach is above the board, which never moves, on $size', (
       t,
@@ -101,7 +131,7 @@ void main() {
       );
       expect(at('puzzle-hint').top, greaterThanOrEqualTo(board.top));
 
-      await tapMove(t, 'b5c7'); // a longer message
+      await solveFork(t); // a longer message
       await t.pump(const Duration(seconds: 3));
       expect(findPlainContaining('wins a rook'), findsOneWidget);
       expect(at('puzzle-board'), board);
@@ -110,31 +140,90 @@ void main() {
     });
   }
 
-  testWidgets('a solved puzzle says why, and shows how it goes on', (t) async {
+  testWidgets('a line that wins something: every move is asked for', (t) async {
     await open(t, PuzzleSolverScreen(puzzles: [fork()], judge: FakeJudge()));
+    expect(find.text('White to move: find the best 2 moves'), findsOneWidget);
+    expect(
+      find.text('There are 2 moves to find, one after the other.'),
+      findsOneWidget,
+    );
     await tapMove(t, 'b5c7');
+    expect(find.text('Good. Keep going.'), findsOneWidget);
+    expect(store.progressOf('g#41').isNew, isTrue);
+    await t.pump(const Duration(milliseconds: 700));
+    expect(find.text('Your move again.'), findsOneWidget);
+    await tapMove(t, 'c7a8');
+    expect(find.text('Solved!'), findsOneWidget);
     expect(
       findPlain('After Na3, Rxa3 wins your knight. Nc7+ wins a rook.'),
       findsOneWidget,
     );
-    await t.pump(const Duration(seconds: 1));
-    await t.pump(const Duration(seconds: 1));
+    expect(store.progressOf('g#41').solved, isTrue);
+    // Nothing is left to show.
+    await t.pump(const Duration(seconds: 3));
     expect(find.text('2. Nxa8'), findsOneWidget);
+  });
+
+  testWidgets('another good second move: solved, and it names the pick', (
+    t,
+  ) async {
+    await open(t, PuzzleSolverScreen(puzzles: [fork()], judge: FakeJudge()));
+    await tapMove(t, 'b5c7');
+    await t.pump(const Duration(milliseconds: 700));
+    await tapMove(t, 'c7d5');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Solved!'), findsOneWidget);
+    expect(
+      findPlain("That works too. The engine's pick was Nxa8."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the solution of a longer line plays it once', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [tradedFork()], judge: FakeJudge()),
+    );
+    await t.tap(key('puzzle-solution'));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(find.text('2... Rxa8'), findsOneWidget);
+    expect(store.progressOf('g#43').solved, isFalse);
+  });
+
+  testWidgets('a solved puzzle says why, and shows how it goes on', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(puzzles: [tradedFork()], judge: FakeJudge()),
+    );
+    await solveFork(t);
+    expect(find.text('2. Nxa8'), findsOneWidget);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    // Only the reply that was not asked for.
+    expect(find.text('2... Rxa8'), findsOneWidget);
     // The moves can be stepped through, and the reason comes back.
     await t.tap(key('puzzle-prev'));
     await t.pump();
-    expect(find.text('1... Kd7'), findsWidgets);
+    expect(find.text('2. Nxa8'), findsWidgets);
     await t.tap(key('puzzle-last'));
     await t.pump();
-    expect(findPlainContaining('wins a rook'), findsOneWidget);
+    expect(
+      findPlainContaining('Nc7+ wins a rook for a knight'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('going on early stops the moves being shown', (t) async {
     await open(
       t,
-      PuzzleSolverScreen(puzzles: [fork(), backRank()], judge: FakeJudge()),
+      PuzzleSolverScreen(
+        puzzles: [tradedFork(), backRank()],
+        judge: FakeJudge(),
+      ),
     );
-    await tapMove(t, 'b5c7');
+    await solveFork(t);
     await t.tap(key('puzzle-next'));
     await t.pump(const Duration(seconds: 2));
     expect(find.text('White to move: find checkmate'), findsOneWidget);
@@ -158,6 +247,34 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('later in the line, its squares are just another move', (
+    t,
+  ) async {
+    final p = fork();
+    await open(
+      t,
+      PuzzleSolverScreen(
+        puzzles: [
+          Puzzle(
+            id: p.id,
+            fen: p.fen,
+            solution: p.solution,
+            source: p.source,
+            playedUci: 'c7d5',
+            mistake: p.mistake,
+          ),
+        ],
+        judge: FakeJudge(answer: JudgeAnswer.wrong),
+      ),
+    );
+    await tapMove(t, 'b5c7');
+    await t.pump(const Duration(milliseconds: 700));
+    await tapMove(t, 'c7d5');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(findPlainContaining('You played that'), findsNothing);
+    expect(find.text('Look again.'), findsOneWidget);
   });
 
   testWidgets('when the engine fails, a move is not called wrong and the try '

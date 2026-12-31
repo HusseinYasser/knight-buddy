@@ -79,6 +79,46 @@ void main() {
       await j.judge.dispose();
     });
 
+    test('later in the line, the squares of the move from the game are '
+        'another move', () async {
+      final later = start().play(
+        const NormalMove(from: Square.a1, to: Square.a7),
+      );
+      final again = later.play(
+        const NormalMove(from: Square.e8, to: Square.d8),
+      );
+      final j = judgeWith('cp 0');
+      expect(
+        await j.judge.judge(puzzle(played: 'e2e3'), again, move),
+        JudgeAnswer.good,
+      );
+      await j.judge.dispose();
+    });
+
+    test('later in the line, a move is measured from that position', () async {
+      final again = start()
+          .play(const NormalMove(from: Square.a1, to: Square.a7))
+          .play(const NormalMove(from: Square.e8, to: Square.d8));
+      // The start was worth +5.00, but here every move gives +1.00.
+      final engine = FakeEngine(
+        onGo: (fen) => [
+          'info depth 14 multipv 1 score '
+              'cp ${fen.contains(' w ') ? 100 : -100} pv e2e3',
+          'bestmove e2e3',
+        ],
+      );
+      final judge = EnginePuzzleJudge(startEngine: () async => engine);
+      expect(
+        await judge.judge(puzzle(bestCp: 500), again, move),
+        JudgeAnswer.good,
+      );
+      expect(
+        await judge.judge(puzzle(bestCp: 500), start(), move),
+        JudgeAnswer.wrong,
+      );
+      await judge.dispose();
+    });
+
     test('a forced-mate puzzle only accepts another forced mate', () async {
       const mover = NormalMove(from: Square.e1, to: Square.e7);
       // After the move Black is mated in 2 (UCI: Black sees mate -2).

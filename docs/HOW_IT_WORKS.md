@@ -436,14 +436,19 @@ the one after your move and the one after the better move, until nobody can win
 anything back, and counts the pieces: "After Nc5, Rxd5 wins your queen. Qc6 moves your
 queen out of danger." If the engine's score disagrees with that count by more than 1.5
 pawns, nothing is claimed. When the point of the better move only shows a few moves
-later, those moves are played on the board after you solve it.
+later, you play them yourself or they are shown after you solve it (see below).
 
 **Missed checkmates are an exception:** a missed checkmate in 1, 2 or 3 moves
 becomes a puzzle even if you were still winning easily afterwards.
 
-You are asked for the best move. A forced mate in up to 3 is played to the end.
+You are asked for the best move, and for more of the line, up to 3 moves of yours,
+when it has a clear end: a forced mate, pieces won for good, or a pawn promoted. The
+opponent's replies are played for you. Every move after the first must take, check or
+promote. Otherwise you find only the first move, because a quiet move in the middle is
+usually one of several good ones, and the rest is shown afterwards.
+
 If you play something else, the engine checks it, and accepts it when it is within
-5% of the best move.
+5% of the best move in that position. That solves the puzzle, on a later move too.
 
 ### The puzzle library (`lib/puzzles/puzzle_library.dart`)
 

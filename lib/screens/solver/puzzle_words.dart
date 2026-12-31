@@ -11,14 +11,22 @@ String puzzleTask(Puzzle p) {
         ? 'Find the checkmate.'
         : 'Find the way to checkmate in ${p.mateIn}.';
   }
-  return 'Find the best move.';
+  return _several(p)
+      ? 'There are ${p.userMoves} moves to find, one after the other.'
+      : 'Find the best move.';
 }
+
+/// A line of several moves from the user's own game that wins something. A
+/// library puzzle does not say how long it is.
+bool _several(Puzzle p) => p.source == PuzzleSource.own && p.userMoves > 1;
 
 /// The line above the board: who is to move, and what to find.
 String puzzlePrompt(Puzzle p) {
   final side = p.side == Side.white ? 'White to move' : 'Black to move';
   final what = p.mateIn == null
-      ? 'find the best move'
+      ? (_several(p)
+            ? 'find the best ${p.userMoves} moves'
+            : 'find the best move')
       : (p.mateIn == 1 ? 'find checkmate' : 'find checkmate in ${p.mateIn}');
   return '$side: $what';
 }
