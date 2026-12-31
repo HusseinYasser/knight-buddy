@@ -36,6 +36,13 @@ class PositionEval {
     this.secondLook = false,
   });
 
+  /// A position where the game is over: nothing to search, so no depth.
+  PositionEval.over(this.fen, Score result)
+    : lines = [EngineLine(multipv: 1, depth: 0, score: result, pv: const [])],
+      bestMove = null,
+      depth = 0,
+      secondLook = false;
+
   final String fen;
 
   /// Best line first. Empty when the position is already game over.
@@ -43,6 +50,8 @@ class PositionEval {
 
   /// Best move in UCI notation, or null if the game is over.
   final String? bestMove;
+
+  /// 0 when the engine did not have to search.
   final int depth;
 
   /// The engine was also asked for its second-best move. It is then in
@@ -158,25 +167,10 @@ class EngineSession {
     }
 
     if (pos.isCheckmate) {
-      return PositionEval(
-        fen: fen,
-        lines: [
-          EngineLine(
-            multipv: 1,
-            depth: 0,
-            score: Score.checkmate(pos.turn.opposite),
-            pv: const [],
-          ),
-        ],
-      );
+      return PositionEval.over(fen, Score.checkmate(pos.turn.opposite));
     }
     if (pos.isStalemate || pos.isInsufficientMaterial) {
-      return PositionEval(
-        fen: fen,
-        lines: const [
-          EngineLine(multipv: 1, depth: 0, score: Score.cp(0), pv: []),
-        ],
-      );
+      return PositionEval.over(fen, const Score.cp(0));
     }
 
     final latest = <int, UciInfo>{};

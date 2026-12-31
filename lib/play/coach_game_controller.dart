@@ -43,6 +43,9 @@ class CoachGameController extends ChangeNotifier {
   /// The PGN event name of these games, by which the viewer knows them.
   static const coachEvent = 'Game against the coach';
 
+  /// The user's name in [toGame].
+  static const userName = 'You';
+
   final Side user;
   final CoachLevel level;
   final Future<UciEngine> Function() startEngine;
@@ -131,8 +134,8 @@ class CoachGameController extends ChangeNotifier {
       headers: {
         'Event': coachEvent,
         'Date': '${d.year}.${two(d.month)}.${two(d.day)}',
-        'White': user == Side.white ? 'You' : coach,
-        'Black': user == Side.black ? 'You' : coach,
+        'White': user == Side.white ? userName : coach,
+        'Black': user == Side.black ? userName : coach,
         'Result': switch (_result) {
           null => '*',
           CoachResult.draw => '1/2-1/2',

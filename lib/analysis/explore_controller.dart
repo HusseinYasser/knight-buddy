@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
 
 import '../engine/engine_session.dart';
+import '../engine/score.dart';
 import '../engine/uci_engine.dart';
 import '../models/parsed_game.dart';
 import 'move_review.dart';
@@ -258,10 +259,16 @@ class ExploreController extends ChangeNotifier {
       ),
     );
     _cursor = _line.length;
-    if (!byEngine &&
-        _engineReplies &&
-        _engineError == null &&
-        !after.isGameOver) {
+    final over = _isOver(after);
+    if (over) {
+      _evals[after.fen] = PositionEval.over(
+        after.fen,
+        after.isCheckmate
+            ? Score.checkmate(after.turn.opposite)
+            : const Score.cp(0),
+      );
+    }
+    if (!byEngine && _engineReplies && _engineError == null && !over) {
       _replyTo = after.fen;
     }
     _onPosition();
@@ -291,9 +298,11 @@ class ExploreController extends ChangeNotifier {
   /// before it (so the move can be judged), then the board again, deeper.
   ({String fen, int depth})? _nextJob() {
     final here = fen;
-    if (gameOverFor(here)) return null;
-    if (_depthOf(here) < quickDepth) return (fen: here, depth: quickDepth);
-    if (_depthOf(here) < depth) return (fen: here, depth: depth);
+    final over = gameOverFor(here);
+    if (!over) {
+      if (_depthOf(here) < quickDepth) return (fen: here, depth: quickDepth);
+      if (_depthOf(here) < depth) return (fen: here, depth: depth);
+    }
     if (_cursor > 0) {
       final before = _fenAt(_cursor - 1);
       final known = _evalOf(_cursor - 1);
@@ -301,13 +310,17 @@ class ExploreController extends ChangeNotifier {
         return (fen: before, depth: depth);
       }
     }
-    if (_depthOf(here) < deepDepth) return (fen: here, depth: deepDepth);
+    if (!over && _depthOf(here) < deepDepth) {
+      return (fen: here, depth: deepDepth);
+    }
     return null;
   }
 
+  static bool _isOver(Position pos) => pos.isGameOver || pos.halfmoves >= 100;
+
   static bool gameOverFor(String f) {
     try {
-      return Chess.fromSetup(Setup.parseFen(f)).isGameOver;
+      return _isOver(Chess.fromSetup(Setup.parseFen(f)));
     } on Object {
       return true;
     }

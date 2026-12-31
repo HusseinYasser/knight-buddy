@@ -92,6 +92,18 @@ class _GameViewerState extends State<GameViewer> {
 
   late Side _orientation = widget.initialOrientation;
 
+  /// The side the coach talks to and the review is about. Turning the board
+  /// does not change who the user is: that is the connected account's side, or
+  /// the side of a puzzle or of a game against the coach. In a game between
+  /// other people it is whoever is at the bottom.
+  Side get _you {
+    if (widget.isPuzzle) return widget.initialOrientation;
+    final name = _game.headers['Event'] == CoachGameController.coachEvent
+        ? CoachGameController.userName
+        : _session?.username;
+    return userSideFor(_game, username: name) ?? _orientation;
+  }
+
   GameAnalysisController? _analysis;
   AppSession? _session;
   bool _profileRecorded = false;
@@ -113,12 +125,12 @@ class _GameViewerState extends State<GameViewer> {
 
   /// Positions (as indexes into the game) right after each flagged move, so
   /// the move strip's highlight, the panel and the board all agree on which
-  /// move is being discussed. Only the board's bottom side unless
+  /// move is being discussed. Only the moves of [_you] unless
   /// [_bothSides].
   List<int> _flagged(GameAnalysisController analysis) => [
     for (final r in analysis.reviews)
       if (r != null &&
-          (_bothSides || r.mover == _orientation) &&
+          (_bothSides || r.mover == _you) &&
           switch (_filter) {
             ReviewFilter.mistakes => r.isMistakeOrWorse,
             ReviewFilter.misses => r.isMiss,
@@ -413,12 +425,12 @@ class _GameViewerState extends State<GameViewer> {
         ),
       ),
       coach: ex != null
-          ? ExploreCoach(controller: ex, you: _orientation)
+          ? ExploreCoach(controller: ex, you: _you)
           : ReviewCoach(
               game: _game,
               analysis: analysis,
               index: _index,
-              you: _orientation,
+              you: _you,
               isPuzzle: widget.isPuzzle,
             ),
       top: _player(_orientation.opposite, const Key('card-top'), captured),
@@ -501,9 +513,9 @@ class _GameViewerState extends State<GameViewer> {
     ),
   );
 
-  /// The coach's lesson from the game, for the side at the bottom.
+  /// The coach's lesson from the game, for [_you].
   void _openTakeaway(GameAnalysisController analysis) {
-    final side = _orientation;
+    final side = _you;
     final profile = buildGameProfile(
       game: _game,
       evals: analysis.evals,
@@ -530,12 +542,7 @@ class _GameViewerState extends State<GameViewer> {
         costliestLabel: costliest == null ? null : _game.labelOf(costliest.ply),
         costliestText: costliest == null
             ? null
-            : captionFor(
-                _game,
-                analysis,
-                ply: costliest.ply,
-                you: _orientation,
-              )?.text,
+            : captionFor(_game, analysis, ply: costliest.ply, you: side)?.text,
         onShowMove: costliest == null
             ? null
             : () {
