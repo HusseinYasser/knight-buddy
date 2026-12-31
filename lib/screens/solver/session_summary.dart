@@ -12,6 +12,7 @@ class SessionSummary extends StatelessWidget {
     required this.clean,
     required this.total,
     required this.doneLabel,
+    this.onMore,
   });
 
   final int solved;
@@ -20,6 +21,9 @@ class SessionSummary extends StatelessWidget {
   final int clean;
   final int total;
   final String doneLabel;
+
+  /// Starts another session. Null when no puzzle is left.
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -62,17 +66,36 @@ class SessionSummary extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: Space.xl),
-                FilledButton(
-                  key: const Key('puzzle-done'),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Brand.green,
-                    foregroundColor: Brand.onGreen,
-                    minimumSize: const Size(220, 52),
-                    shape: look.buttonShape,
+                if (onMore != null) ...[
+                  FilledButton(
+                    key: const Key('puzzle-more'),
+                    onPressed: onMore,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Brand.green,
+                      foregroundColor: Brand.onGreen,
+                      minimumSize: const Size(220, 52),
+                      shape: look.buttonShape,
+                    ),
+                    child: const Text('Train more'),
                   ),
-                  child: Text(doneLabel),
-                ),
+                  const SizedBox(height: Space.sm),
+                  TextButton(
+                    key: const Key('puzzle-done'),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: Text(doneLabel),
+                  ),
+                ] else
+                  FilledButton(
+                    key: const Key('puzzle-done'),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Brand.green,
+                      foregroundColor: Brand.onGreen,
+                      minimumSize: const Size(220, 52),
+                      shape: look.buttonShape,
+                    ),
+                    child: Text(doneLabel),
+                  ),
               ],
             ),
           ),
