@@ -19,6 +19,9 @@ import 'shell/shell_support.dart';
 
 const _here = 'test/screenshots';
 
+/// Kept in the file, so the tests also run where there is no Stockfish.
+final _answers = EngineAnswers(File('$_here/engine_answers.json.gz'));
+
 /// One of the analyzed games of the README pictures, as a pasted game.
 ParsedGame _game(int i) {
   final all = jsonDecode(File('$_here/games.json').readAsStringSync()) as List;
@@ -41,10 +44,9 @@ Future<void> _open(
   t.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
   t.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-  final answers = EngineAnswers(File('$_here/engine_answers.json.gz'));
   await t.pumpWidget(
     EngineScope(
-      startEngine: () async => RememberedEngine(answers),
+      startEngine: () async => RememberedEngine(_answers),
       child: shootable(
         MaterialApp(
           theme: knightBuddyTheme(),
@@ -72,6 +74,8 @@ bool _isCut(WidgetTester t) {
 }
 
 void main() {
+  tearDownAll(_answers.save);
+
   // The board's size and place are what they were before the coach got more
   // room: it never pays for a long message.
   for (final (size, scale, board) in const [
@@ -152,12 +156,11 @@ void main() {
       await session.load();
       await useRealFonts(t);
       phone(t, size);
-      final answers = EngineAnswers(File('$_here/engine_answers.json.gz'));
       await t.pumpWidget(
         sessionScope(
           session,
           EngineScope(
-            startEngine: () async => RememberedEngine(answers),
+            startEngine: () async => RememberedEngine(_answers),
             child: MaterialApp(
               theme: knightBuddyTheme(),
               home: GameViewer(game: _game(0), initialOrientation: Side.white),
