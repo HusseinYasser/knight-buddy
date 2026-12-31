@@ -185,7 +185,7 @@ void main() {
       expect(viewer.game.startFen, puzzle.fen);
       expect(viewer.game.plies.length, black ? 1 : 3);
       expect(viewer.initialOrientation, puzzle.side);
-      expect(key('not-in-profile'), findsNothing);
+      expect(find.textContaining('added to'), findsNothing);
       await shell.snapshot(t, 'puzzle_analysis_${black ? 'b' : 'w'}');
 
       // A different move, for whoever's turn it is, starts a line.

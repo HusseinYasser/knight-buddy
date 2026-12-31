@@ -46,6 +46,6 @@ class ThemeBadge extends StatelessWidget {
       shape: BoxShape.circle,
       color: Brand.green.withValues(alpha: 0.22),
     ),
-    child: Icon(themeIcon(name), size: size * 0.5, color: Brand.greenLight),
+    child: Icon(themeIcon(name), size: size * 0.5, color: Brand.greenDeep),
   );
 }

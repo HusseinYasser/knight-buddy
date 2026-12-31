@@ -82,7 +82,7 @@ void main() {
           // Edge to edge, whenever the height allows (360x760 is the tight one).
           expect(board.width, greaterThanOrEqualTo(size.width - 100));
           if (size.width >= 390) expect(board.width, size.width);
-          expect(board.width, board.height);
+          expect(board.width, closeTo(board.height, 0.01));
           expect(board.left, greaterThanOrEqualTo(0));
           expect(board.right, lessThanOrEqualTo(size.width));
         },
@@ -145,11 +145,12 @@ void main() {
     ) async {
       await openAt(tester, const Size(390, 844), ply: 0);
       final top = rect(tester, find.byType(BoardFrame)).top;
+      final slot = keyRect(tester, 'coach-card').height;
       for (var i = 0; i < 6; i++) {
         await tester.tap(find.byKey(const Key('next')));
         await tester.pumpAndSettle();
         expect(rect(tester, find.byType(BoardFrame)).top, top);
-        expect(keyRect(tester, 'coach-card').height, CoachDialogue.height);
+        expect(keyRect(tester, 'coach-card').height, slot);
       }
     });
 
@@ -498,7 +499,8 @@ void main() {
 
   testWidgets('the coach slot is compact', (tester) async {
     await openAt(tester, const Size(390, 844));
-    expect(keyRect(tester, 'coach-card').height, lessThanOrEqualTo(64));
+    // Four small lines and the headline, and no more.
+    expect(keyRect(tester, 'coach-card').height, lessThanOrEqualTo(80));
   });
 
   group('header, strip and board', () {

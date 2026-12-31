@@ -46,18 +46,26 @@ class ResultChip extends StatelessWidget {
     };
     return Container(
       width: 52,
-      padding: const EdgeInsets.symmetric(vertical: Space.xs + 1),
+      padding: const EdgeInsets.symmetric(
+        vertical: Space.xs + 1,
+        horizontal: 3,
+      ),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(Radii.sm),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: Type.caption,
-          fontWeight: FontWeight.w700,
+      // With very large text the word fills the chip, never breaks in two.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            color: color,
+            fontSize: Type.caption,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );

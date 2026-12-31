@@ -36,9 +36,6 @@ class AccuracyCard extends StatelessWidget {
     final trailing = IconButton(
       key: const Key('summary-how'),
       tooltip: 'How is accuracy calculated?',
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
       icon: const Icon(Icons.info_outline_rounded, size: 20),
       color: Palette.textMuted,
       onPressed: () => _how(context),
