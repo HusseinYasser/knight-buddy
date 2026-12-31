@@ -237,12 +237,21 @@ our own rules in the same spirit.
    what was captured, what is attacked or unprotected, checks, castling,
    development, the center.
 2. `coach/move_caption.dart` chooses what to say, most important first:
-   - a forced checkmate allowed or missed,
+   - a checkmate within four moves, allowed or missed,
    - a piece the opponent can now win,
-   - a piece left unprotected,
-   - a free piece you could have taken.
-3. If nothing concrete is found, it only says which move was better. It does not
-   invent a reason.
+   - a free piece you could have taken,
+   - what the opponent's best reply or the better move attacks, if the attacked
+     piece has to move or is taken in the engine's line,
+   - a king that can no longer castle.
+
+   In an endgame it also says when a move pushes a passed pawn.
+3. If nothing concrete is found, it only says how the game changed and which move was
+   better. It does not invent a reason.
+
+The reasons for a mistake come from one place, `coach/mistake_reason.dart` (see
+[Puzzles](#12-puzzles)). The review, the practice game, the takeaway and the puzzles
+all use it. It looks at the first seven half-moves of each engine line, because the end
+of a line is guesswork.
 
 The house rules: every claim must be true, bad moves are never praised, and no
 opening names.
@@ -307,7 +316,8 @@ only when the position proves it:
 - Pins, skewers and discovered attacks are not detected, because they could not be
   proven reliably.
 
-Your **weak spots** are simply your most common types. "Other slips" is left out
+Your **weak spots** are simply your most common types, each with a habit that helps
+where there is one. "Other slips" is left out
 unless there is nothing else.
 
 ### The takeaway of one game (`lib/learning/game_takeaway.dart`)
@@ -319,8 +329,10 @@ counts for one lesson only: a checkmate within three moves, else the pieces it l
 the pieces it could have won, within two moves. What the move played won as well does not
 count, and the same piece left hanging move after move counts once.
 
-A lesson must have happened twice, or explain the most costly move. Otherwise the coach
-gives no lesson and only shows that move. The card names the player it is for. Practice uses the same rules as every puzzle
+A lesson must have happened twice, or explain the most costly move. The move shown is the
+most costly one the lesson is about. Without a lesson, the coach says that you gave back a
+lead, or in which phase at least two thirds of three or more mistakes came, or else
+only shows the most costly move. The card names the player it is for. Practice uses the same rules as every puzzle
 from your mistakes, and only in the connected account's own chess.com games that the profile keeps.
 
 ---
@@ -434,7 +446,9 @@ the game review.
 **The explanation** (`lib/coach/mistake_reason.dart`) follows the engine's two lines,
 the one after your move and the one after the better move, until nobody can win
 anything back, and counts the pieces: "After Nc5, Rxd5 wins your queen. Qc6 moves your
-queen out of danger." If the engine's score disagrees with that count by more than 1.5
+queen out of danger." If the winning move attacks two pieces at once, or the king and a
+piece, it says so. "Avoids that" is only said when the engine's line after the better
+move does not lose the same piece. If the engine's score disagrees with that count by more than 1.5
 pawns, nothing is claimed. When the point of the better move only shows a few moves
 later, you play them yourself or they are shown after you solve it (see below).
 
@@ -490,15 +504,25 @@ a level: **Easy** (500 to 1099), **Medium** (1100 to 1599) or **Hard** (1600 to 
 
 | Clean solves in a row | Comes back after |
 |---|---|
-| Not clean | ready again at once |
+| Not clean | 4 hours |
 | 1 | 1 day |
 | 2 | 3 days |
 | 3 | 7 days |
 | 4 or more | 21 days |
 
 (After a miss, the first clean solve brings it back after 1 day.) In a session,
-puzzles that are due come first, with a new one after every two. New ones from your
-games start with your most common weak spot.
+puzzles that are due come first, with a new one after every two. **Train more** at the
+end of a session starts the next one.
+
+New ones from your games (`lib/puzzles/puzzle_queue.dart`) start with your most common
+weak spot and your newest games, but a session is not ten times the same lesson:
+
+- at most 4 of 10 new ones are about one weak spot, and it changes from puzzle to puzzle,
+- one puzzle per game,
+- of two mistakes within two moves of each other, only the costlier one.
+
+When that leaves places empty, the rules are dropped, so a few puzzles still make a
+full session.
 
 ---
 

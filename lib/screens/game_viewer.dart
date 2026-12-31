@@ -513,7 +513,7 @@ class _GameViewerState extends State<GameViewer> {
       user: side,
     );
     final takeaway = GameTakeaway.of(profile);
-    final costliest = takeaway.costliest;
+    final example = takeaway.example;
     // Puzzles keep a schedule, so they are only made from the connected
     // account's own games, the ones that count in the profile.
     final own =
@@ -530,20 +530,20 @@ class _GameViewerState extends State<GameViewer> {
         takeaway: takeaway,
         mover: side,
         player: _nameOf(side),
-        costliestLabel: costliest == null ? null : _game.labelOf(costliest.ply),
-        costliestText: costliest == null
+        moveLabel: example == null ? null : _game.labelOf(example.ply),
+        moveText: example == null
             ? null
             : captionFor(
                 _game,
                 analysis,
-                ply: costliest.ply,
+                ply: example.ply,
                 you: _orientation,
               )?.text,
-        onShowMove: costliest == null
+        onShowMove: example == null
             ? null
             : () {
                 Navigator.of(sheetContext).pop();
-                _goTo(costliest.ply);
+                _goTo(example.ply);
               },
         puzzles: puzzles.length,
         onPractice: puzzles.isEmpty
