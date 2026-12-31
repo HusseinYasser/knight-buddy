@@ -79,7 +79,9 @@ class ExploreStatusLine extends StatelessWidget {
       );
     }
     final e = controller.eval;
-    if (!controller.thinking && e == null) return const SizedBox.shrink();
+    if (!controller.thinking && (e?.depth ?? 0) == 0) {
+      return const SizedBox.shrink();
+    }
     return Row(
       key: const Key('explore-status'),
       mainAxisSize: MainAxisSize.min,

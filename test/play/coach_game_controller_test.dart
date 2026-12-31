@@ -210,4 +210,18 @@ void main() {
     await settle();
     expect(engine.disposed, isTrue);
   });
+
+  test('a quick move does not search the same position twice', () async {
+    final e = FakeEngine(
+      beforeGo: () => Future.delayed(const Duration(milliseconds: 20)),
+      onGo: scriptedEngine(const {}).onGo,
+    );
+    final g = game(const {}, start: () async => e);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    play(g, 'e4');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final start = 'position fen $kInitialFEN';
+    expect(e.sent.where((s) => s == start), hasLength(1));
+    expect(g.plies, hasLength(2));
+  });
 }

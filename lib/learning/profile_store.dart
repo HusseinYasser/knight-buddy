@@ -153,10 +153,20 @@ class ProfileStore extends ChangeNotifier {
   /// Reads the saved profile. Safe to call again; it reads once.
   Future<void> load() => _loading ??= _load();
 
+  /// Waits for the profile shown now, also when [switchTo] is called in the
+  /// meantime: a change to one that is not read yet would overwrite it.
+  Future<void> _ready() async {
+    do {
+      await load();
+    } while (!_loaded);
+  }
+
   Future<void> _load() async {
     final generation = _generation;
     var dropped = false;
     try {
+      await _writes; // what was just recorded has to be in it
+      if (generation != _generation) return;
       final raw = await _storage.read(_bucket);
       if (generation != _generation) return;
       if (raw != null) {
@@ -216,7 +226,7 @@ class ProfileStore extends ChangeNotifier {
   /// username). Refused, with false, when this is not [owner]'s profile: the
   /// account may have changed while the game was being analysed.
   Future<bool> record(GameProfile game, {required String? owner}) async {
-    await load();
+    await _ready();
     if (bucketFor(owner) != _bucket) return false;
     _games[game.id] = game;
     _trim();
@@ -232,7 +242,7 @@ class ProfileStore extends ChangeNotifier {
     Iterable<GameIndexEntry> entries, {
     required String? owner,
   }) async {
-    await load();
+    await _ready();
     if (bucketFor(owner) != _bucket) return;
     var changed = false;
     for (final e in entries) {
@@ -250,7 +260,7 @@ class ProfileStore extends ChangeNotifier {
 
   /// Forgets everything of the current account (other accounts keep theirs).
   Future<void> clear() async {
-    await load();
+    await _ready();
     _games.clear();
     _index.clear();
     _newer = false;
