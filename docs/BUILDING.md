@@ -100,21 +100,30 @@ That takes a fraction of a second for each new position.
 
 ## 7. Make a release (maintainer)
 
-The release is built and signed on the maintainer's computer. The key is never on
-GitHub, and never in this folder.
+GitHub builds the app without a signature, and the maintainer signs it on their
+own computer. The key is never on GitHub, and never in this folder. Merging a
+pull request releases nothing: only a version tag starts a release.
 
 1. In a pull request, raise the version in `pubspec.yaml` and write
    `docs/releases/v<version>.md`. The number after the `+` must go up every time,
    or phones refuse the update.
-2. After the merge, on the newest `main`, run `tool/release.sh`. It stops unless
-   the checks passed on that commit. It builds the app, asks for the key's
-   password, checks the signed file and uploads it as a **draft**.
-3. Install the file from `build/release/` on a phone, over the version before, and
-   try it. Then publish the draft on GitHub. Publishing also makes the tag, which
-   marks the exact source of the release.
+2. After the merge, tag that commit on `main`:
+   ```bash
+   git tag v1.0.0 && git push origin v1.0.0
+   ```
+   GitHub checks the tag, runs the tests and builds the app. The unsigned file
+   stays with that run for 7 days. Phones do not install it.
+3. When the run is done, sign it. The script downloads the file, asks for the
+   key's password, checks the result and uploads it as a **draft** release:
+   ```bash
+   tool/sign_release.sh v1.0.0
+   ```
+4. Install the file from `build/release/` on a phone, over the version before, and
+   try it. Then publish the draft on GitHub.
 
-`docs/release-certificate.txt` holds the fingerprint of the signing certificate.
-The script refuses to release anything signed with another key.
+`docs/release-certificate.txt` holds the SHA-256 fingerprint of the signing
+certificate, as `apksigner verify --print-certs` shows it. The script refuses to
+upload anything signed with another key.
 
 ## When something goes wrong
 

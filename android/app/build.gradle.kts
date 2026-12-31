@@ -31,9 +31,10 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Your own builds get this computer's debug key, so they can be
+            // installed. Releases are built unsigned and signed afterwards.
+            val unsigned = providers.gradleProperty("unsigned").isPresent
+            signingConfig = if (unsigned) null else signingConfigs.getByName("debug")
         }
     }
 }
