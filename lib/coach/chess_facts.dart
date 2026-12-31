@@ -134,9 +134,7 @@ class ChessFacts {
     required this.bestForcesMateIn,
     required this.playedKeepsMateIn,
     required this.playedAllowsMateIn,
-    required this.moverThreatenedBefore,
     required this.opponentHangingBefore,
-    required this.moverHangingAfter,
   });
 
   final Side mover;
@@ -155,14 +153,8 @@ class ChessFacts {
   /// After the move played, the opponent mates in this many moves.
   final int? playedAllowsMateIn;
 
-  /// The mover's pieces that were under real threat before the move.
-  final List<PieceThreat> moverThreatenedBefore;
-
   /// The opponent's pieces the mover could have won before the move.
   final List<PieceThreat> opponentHangingBefore;
-
-  /// The mover's pieces that are hanging after the move that was played.
-  final List<PieceThreat> moverHangingAfter;
 
   /// Computes the facts for [request]. Throws [ArgumentError] if the request's
   /// moves don't fit its positions.
@@ -175,7 +167,6 @@ class ChessFacts {
       throw ArgumentError('Illegal played move ${request.playedUci}');
     }
     final played = MoveFacts.compute(before, playedMove);
-    final after = before.play(playedMove);
 
     MoveFacts? best;
     final bestUci = request.bestMoveUci;
@@ -193,9 +184,7 @@ class ChessFacts {
       bestForcesMateIn: _mateFor(request.scoreBefore, mover),
       playedKeepsMateIn: _mateFor(request.scoreAfter, mover),
       playedAllowsMateIn: _mateFor(request.scoreAfter, mover.opposite),
-      moverThreatenedBefore: threatenedPieces(before, mover),
       opponentHangingBefore: threatenedPieces(before, mover.opposite),
-      moverHangingAfter: threatenedPieces(after, mover),
     );
   }
 
@@ -237,4 +226,77 @@ List<PieceThreat> threatenedPieces(Position pos, Side owner) {
   }
   threats.sort((a, b) => pieceValue(b.role).compareTo(pieceValue(a.role)));
   return threats;
+}
+
+/// True if [move] is a king move (not castling) that throws away every
+/// castling right the mover still had, while the engine wanted something else,
+/// before the middlegame is over (move 25).
+bool losesCastlingByKingMove(
+  Position before,
+  NormalMove move,
+  Move? best,
+  int ply,
+) {
+  final piece = before.board.pieceAt(move.from);
+  if (piece == null || piece.role != Role.king || ply > 50) return false;
+  final target = before.board.pieceAt(move.to);
+  if (target != null && target.color == piece.color) return false; // castling
+  final side = piece.color;
+  final hadRight =
+      before.castles.rookOf(side, CastlingSide.king) != null ||
+      before.castles.rookOf(side, CastlingSide.queen) != null;
+  if (!hadRight) return false;
+  if (best is NormalMove &&
+      before.board.pieceAt(best.from)?.role == Role.king) {
+    return false;
+  }
+  return true;
+}
+
+/// The enemy pieces [move] attacks at once when it forks them: at least a
+/// piece worth winning (undefended, or worth more than the attacker) or the
+/// king. The forking piece must itself be safe from a profitable capture.
+/// Returns the attacked squares; two or more is a fork.
+List<Square> forkTargets(Position pos, Move move) {
+  if (move is! NormalMove || !pos.isLegal(move)) return const [];
+  final piece = pos.board.pieceAt(move.from);
+  if (piece == null) return const [];
+  final onto = pos.board.pieceAt(move.to);
+  if (onto != null && onto.color == piece.color) return const []; // castling
+
+  final next = pos.play(move);
+  final role = move.promotion ?? piece.role;
+  final moved = Piece(color: piece.color, role: role);
+  final enemy = piece.color.opposite;
+
+  // The forking piece must not simply be taken.
+  for (final entry in next.legalMoves.entries) {
+    if (!entry.value.has(move.to)) continue;
+    final capturer = next.board.pieceAt(entry.key);
+    if (capturer == null) continue;
+    final undefended = next.board.attacksTo(move.to, piece.color).isEmpty;
+    if (undefended || pieceValue(capturer.role) < pieceValue(role)) {
+      return const [];
+    }
+  }
+
+  final attacked = attacks(
+    moved,
+    move.to,
+    next.board.occupied,
+  ).intersect(next.board.bySide(enemy));
+  final targets = <Square>[];
+  for (final sq in attacked.squares) {
+    final t = next.board.pieceAt(sq)!;
+    if (t.role == Role.king) {
+      targets.add(sq);
+      continue;
+    }
+    final value = pieceValue(t.role);
+    final undefended = next.board.attacksTo(sq, enemy).isEmpty;
+    if (value >= 3 && (undefended || value > pieceValue(role))) {
+      targets.add(sq);
+    }
+  }
+  return targets;
 }

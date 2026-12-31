@@ -151,6 +151,46 @@ void main() {
       );
     });
 
+    testWidgets('Train more goes on with what is left, then stops', (t) async {
+      phone(t, const Size(390, 1600));
+      final profile = await storeWith([realProfile()]);
+      final first = ownPuzzles(profile.games).first;
+      final store = progress();
+      await t.pumpWidget(app(session(profile, store)));
+      await t.pumpAndSettle();
+      await openTab(t);
+      await t.tap(key('puzzle-row-${first.id}'));
+      await t.pumpAndSettle();
+
+      Future<void> wait() async {
+        for (var i = 0; i < 10; i++) {
+          await t.pump(const Duration(seconds: 1));
+        }
+      }
+
+      Future<void> giveUp() async {
+        await t.tap(key('puzzle-solution'));
+        await wait();
+        await t.tap(key('puzzle-next'));
+        await wait();
+      }
+
+      await giveUp();
+      expect(find.text('Session done'), findsOneWidget);
+      await t.tap(key('puzzle-more'));
+      await wait();
+      expect(find.text('Puzzle 1 of 1'), findsOneWidget);
+
+      await giveUp();
+      expect(store.all, hasLength(2), reason: 'the other one came');
+      // Both were missed, and neither comes straight back.
+      expect(find.text('Session done'), findsOneWidget);
+      expect(key('puzzle-more'), findsNothing);
+      await t.tap(key('puzzle-done'));
+      await wait();
+      expect(key('puzzles-list'), findsOneWidget);
+    });
+
     testWidgets('a row opens just that puzzle', (t) async {
       phone(t, const Size(390, 1600));
       final profile = await storeWith([realProfile()]);

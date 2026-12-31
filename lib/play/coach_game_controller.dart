@@ -262,7 +262,7 @@ class CoachGameController extends ChangeNotifier {
     if (ply == 0) return;
     await _look(_fenAt(ply - 1));
     if (_stale(turn)) return;
-    final after = await _look(fen);
+    await _look(fen);
     if (_stale(turn)) return;
 
     final game = ParsedGame.fromPlies(_plies);
@@ -284,8 +284,6 @@ class CoachGameController extends ChangeNotifier {
       review: review,
     );
     if (review == null || context == null) return;
-    final serious = review.isMistakeOrWorse || review.isMiss;
-    final tags = serious ? tagMistake(context) : const <MistakeTag>[];
     final before = positionAt(ply - 1);
     final best = switch (context.bestUci) {
       null => null,
@@ -295,30 +293,14 @@ class CoachGameController extends ChangeNotifier {
       review,
       caption: MoveCaptioner(you: user)
           .forPly(game: game, evals: evals, ply: ply, review: review),
-      slip: tags.isEmpty
-          ? null
-          : CoachChat.slip(tags.first, after: position, reply: after.bestMove),
       bestSan: best == null ? null : before.makeSan(best).$2,
       bestDoes: best == null
           ? null
           : CoachChat.does(before.fen, context.bestUci!, you: user),
-      threat: _threat(after.bestMove),
     );
     if (said == null) return;
     _remarks[ply] = said;
     notifyListeners();
-  }
-
-  /// What the coach can do now with the engine's [reply], when that does
-  /// something worth saying.
-  String? _threat(String? reply) {
-    if (reply == null) return null;
-    final pos = position;
-    final move = parseUciMove(pos, reply);
-    if (move == null) return null;
-    final does = CoachChat.does(pos.fen, reply, you: user);
-    if (does == null) return null;
-    return 'Now I can play ${pos.makeSan(move).$2}: it $does.';
   }
 
   bool _endIfOver() {

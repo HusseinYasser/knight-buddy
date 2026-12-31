@@ -8,16 +8,16 @@ import 'coach_avatar.dart';
 import 'look_card.dart';
 import 'san_text.dart';
 
-/// The end of a review: the coach's lesson from the game, the move that cost
-/// the most, and practice.
+/// The end of a review: the coach's lesson from the game, the move that
+/// shows it, and practice.
 class TakeawaySheet extends StatelessWidget {
   const TakeawaySheet({
     super.key,
     required this.takeaway,
     required this.mover,
     this.player,
-    this.costliestLabel,
-    this.costliestText,
+    this.moveLabel,
+    this.moveText,
     this.onShowMove,
     this.puzzles = 0,
     this.onPractice,
@@ -32,8 +32,8 @@ class TakeawaySheet extends StatelessWidget {
   final String? player;
 
   /// "16. Qxg7", and what was wrong with it.
-  final String? costliestLabel;
-  final String? costliestText;
+  final String? moveLabel;
+  final String? moveText;
   final VoidCallback? onShowMove;
 
   /// How many puzzles [onPractice] opens.
@@ -66,7 +66,7 @@ class TakeawaySheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CoachAvatar(
-                  mood: takeaway.costliest == null && !takeaway.tooShort
+                  mood: takeaway.example == null && !takeaway.tooShort
                       ? CoachMood.celebrating
                       : CoachMood.normal,
                   size: 64,
@@ -102,7 +102,7 @@ class TakeawaySheet extends StatelessWidget {
                 ),
               ],
             ),
-            if (costliestLabel case final label?) ...[
+            if (moveLabel case final label?) ...[
               const SizedBox(height: Space.lg),
               LookCard(
                 child: Semantics(
@@ -121,7 +121,12 @@ class TakeawaySheet extends StatelessWidget {
                                 Text(
                                   takeaway.mistakes == 0
                                       ? 'The move'
-                                      : 'Most costly move',
+                                      : identical(
+                                          takeaway.example,
+                                          takeaway.costliest,
+                                        )
+                                      ? 'Most costly move'
+                                      : 'For example',
                                   style: muted,
                                 ),
                                 SanText(
@@ -132,7 +137,7 @@ class TakeawaySheet extends StatelessWidget {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                if (costliestText case final text?)
+                                if (moveText case final text?)
                                   SanText(
                                     text,
                                     mover: mover,

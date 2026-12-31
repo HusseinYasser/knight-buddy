@@ -104,8 +104,8 @@ does not change your account or your profile.
    **Forward** to go through all of them.
 3. Read what the coach says about the move. Tap her message if there is more to
    read.
-4. After the last mistake, tap **Game takeaway**: one lesson from the game, the
-   move that cost you the most, and, in your own chess.com games, puzzles from
+4. After the last mistake, tap **Game takeaway**: one lesson from the game, a
+   move that shows it, and, in your own chess.com games, puzzles from
    that game.
 
 The board shows an arrow for the best move, and the bar shows who is ahead.

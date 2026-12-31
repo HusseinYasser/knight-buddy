@@ -64,8 +64,8 @@ class MemoryPuzzleProgressStorage implements PuzzleProgressStorage {
 }
 
 /// How one puzzle has gone so far, on a five-box schedule: a puzzle that was
-/// not solved cleanly goes back to box 1 and is due again at once; each clean
-/// solve moves it up a box and pushes the next visit further away.
+/// not solved cleanly goes back to box 1 and is due again after a few hours; each
+/// clean solve moves it up a box and pushes the next visit further away.
 class PuzzleProgress {
   const PuzzleProgress({
     this.attempts = 0,
@@ -100,8 +100,16 @@ class PuzzleProgress {
 
   bool isDue(DateTime now) => !isNew && due <= now.millisecondsSinceEpoch;
 
-  /// Days until the next visit, by box (index = box).
-  static const intervalDays = [0, 0, 1, 3, 7, 21];
+  /// Time until the next visit, by box (index = box). After a miss it is long
+  /// enough that the next session does not start with the same puzzles.
+  static const intervals = [
+    Duration.zero,
+    Duration(hours: 4),
+    Duration(days: 1),
+    Duration(days: 3),
+    Duration(days: 7),
+    Duration(days: 21),
+  ];
 
   Map<String, Object?> toJson() => {
     'a': attempts,
@@ -265,7 +273,7 @@ class PuzzleProgressStore extends ChangeNotifier {
     final before = progressOf(id);
     final up = solved && clean;
     final box = up ? (before.box < 1 ? 2 : (before.box + 1).clamp(1, 5)) : 1;
-    final due = at.add(Duration(days: PuzzleProgress.intervalDays[box]));
+    final due = at.add(PuzzleProgress.intervals[box]);
     _progress[id] = PuzzleProgress(
       attempts: before.attempts + 1,
       solved: before.solved || solved,

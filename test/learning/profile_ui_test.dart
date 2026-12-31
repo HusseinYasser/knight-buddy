@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:knight_buddy/data/app_session.dart';
+import 'package:knight_buddy/learning/mistake_tag.dart';
 import 'package:knight_buddy/learning/profile_store.dart';
 import 'package:knight_buddy/main.dart';
 import 'package:knight_buddy/screens/profile_screen.dart';
@@ -150,8 +151,16 @@ void main() {
       expect(
         find.text(
           'A piece or pawn was left where it could be taken for free, or '
-          'for something worth less.',
+          'for something worth less.\n'
+          'Before each move, check what your opponent could take or attack '
+          'after it.',
         ),
+        findsOneWidget,
+      );
+      // The same habit helps against losing the queen, and is said once.
+      expect(find.text(MistakeTag.blunderedQueen.label), findsOneWidget);
+      expect(
+        find.textContaining('Before each move, check what your opponent'),
         findsOneWidget,
       );
       expect(find.byKey(const Key('profile-phase-opening')), findsOneWidget);
