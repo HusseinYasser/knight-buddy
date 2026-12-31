@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/button_styles.dart';
 import '../data/app_session.dart';
 import '../play/coach_level.dart';
 import '../theme.dart';
@@ -145,7 +146,7 @@ class _PlaySetupScreenState extends State<PlaySetupScreen> {
                   child: FilledButton(
                     key: const Key('coach-start'),
                     onPressed: () => _start(session, level),
-                    style: coachFilledButton,
+                    style: mainButtonStyle(height: 48),
                     child: const Text('Start game'),
                   ),
                 ),
