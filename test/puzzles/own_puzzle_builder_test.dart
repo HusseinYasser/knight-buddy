@@ -75,6 +75,14 @@ void main() {
       expect(p.verdict, 'miss');
     });
 
+    test('a miss that threw the game away is a blunder, as in reviews', () {
+      Puzzle p(double loss) => puzzleFromMistake(
+        flagged(isMiss: true, winLoss: loss, evalBefore: 300, mateIn: null),
+      )!;
+      expect(p(0.6).verdict, 'blunder');
+      expect(p(0.2).verdict, 'miss');
+    });
+
     test('a forced mate in two keeps the whole line', () {
       final p = puzzleFromMistake(
         flagged(

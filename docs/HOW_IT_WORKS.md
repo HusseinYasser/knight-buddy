@@ -451,8 +451,9 @@ is shown afterwards: such a line, a win of one pawn, and simply taking back at t
 If you play something else, the engine checks it, and accepts it when it is within
 5% of the best move in that position. That solves the puzzle, on a later move too. A
 move that misses by less than 12% gets a deeper look (depth 17) before it is refused.
-After 10 seconds without an answer the coach says so, and the try does not count
-against you.
+A refused move that is no blunder and leaves you at least level is called a decent
+move, but it still counts as a wrong try. After 10 seconds without an answer the coach
+says so, and the try does not count against you.
 
 Each move has its own two hints: first the piece, then where it goes.
 

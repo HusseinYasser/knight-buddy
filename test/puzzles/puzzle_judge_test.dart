@@ -153,10 +153,25 @@ void main() {
 
       // The quick look says 7% worse, the deeper one says as good.
       expect(await ask(20, 95), (JudgeAnswer.good, 3));
-      expect(await ask(20, 20), (JudgeAnswer.wrong, 3));
+      expect(await ask(20, 20), (JudgeAnswer.close, 3));
       // Clearly worse, or clearly fine: no need to look again.
       expect(await ask(-100, 95), (JudgeAnswer.wrong, 1));
       expect(await ask(95, -500), (JudgeAnswer.good, 1));
+    });
+
+    test('a decent move that is not the best is "close"', () async {
+      Future<JudgeAnswer> ask(int best, int played) async {
+        final engine = byDepth((_, before) => before ? best : played);
+        final judge = EnginePuzzleJudge(startEngine: () async => engine);
+        final p = puzzle(bestCp: best);
+        final answer = await judge.judge(p, start(), move);
+        await judge.dispose();
+        return answer;
+      }
+
+      expect(await ask(300, 120), JudgeAnswer.close, reason: 'still better');
+      expect(await ask(900, 100), JudgeAnswer.wrong, reason: 'loses too much');
+      expect(await ask(50, -60), JudgeAnswer.wrong, reason: 'now worse');
     });
 
     test('an engine that takes too long means "unknown"', () async {
@@ -232,7 +247,7 @@ void main() {
           start(_mateFen),
           mover,
         ),
-        JudgeAnswer.wrong,
+        JudgeAnswer.close,
       );
       await no.judge.dispose();
     });

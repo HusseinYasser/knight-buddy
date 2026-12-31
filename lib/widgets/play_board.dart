@@ -7,6 +7,21 @@ import 'board_theme.dart';
 import 'motion.dart';
 import 'piece_style.dart';
 
+/// [last] as it looks on the board after it was played: castling is stored as
+/// the king taking its own rook, but the king ends two squares away.
+Move? _asSeen(Position after, Move? last) {
+  if (last is! NormalMove || after.board.pieceAt(last.to) != null) return last;
+  final king = after.board.kingOf(after.turn.opposite);
+  return king == null ? last : NormalMove(from: last.from, to: king);
+}
+
+/// Where the piece of [move] goes in [before]: for castling, the king's square
+/// and not the rook's.
+Square destinationOf(Position before, NormalMove move) {
+  final after = before.play(move);
+  return (_asSeen(after, move)! as NormalMove).to;
+}
+
 /// What the board shows for [position]. [player] can move its pieces when it is
 /// their turn; with null nobody can.
 GameData boardData(Position position, {Move? last, required Side? player}) =>
@@ -19,7 +34,7 @@ GameData boardData(Position position, {Move? last, required Side? player}) =>
       },
       sideToMove: position.turn,
       validMoves: makeLegalMoves(position),
-      lastMove: last,
+      lastMove: _asSeen(position, last),
       kingSquareInCheck: position.isCheck
           ? position.board.kingOf(position.turn)
           : null,

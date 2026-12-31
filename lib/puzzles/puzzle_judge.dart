@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
 
+import '../analysis/move_review.dart' show ReviewThresholds;
 import '../engine/engine_session.dart';
 import '../engine/score.dart';
 import '../engine/uci_engine.dart';
@@ -11,6 +12,9 @@ import 'puzzle.dart';
 enum JudgeAnswer {
   /// About as good as the solution.
   good,
+
+  /// A decent move, but not as good as the solution.
+  close,
 
   /// Clearly worse.
   wrong,
@@ -117,7 +121,12 @@ class EnginePuzzleJudge implements PuzzleJudge {
 
       final score = await look(after, depth);
       final mustMate = puzzle.mateIn != null || (puzzle.bestCp ?? 0) >= 1000;
-      if (mustMate) return _answer(_mates(score, mover));
+      final chance = _chance(score, mover);
+      if (mustMate) {
+        return _mates(score, mover)
+            ? JudgeAnswer.good
+            : _refuse(1 - chance, chance);
+      }
 
       // The stored score is for the start. Further on the engine sees more, so
       // both moves are measured from the position they are played in.
@@ -127,13 +136,14 @@ class EnginePuzzleJudge implements PuzzleJudge {
       final best = stored != null
           ? Score.cp(mover == Side.white ? stored : -stored)
           : await look(before, depth);
-      final loss = _chance(best, mover) - _chance(score, mover);
+      final loss = _chance(best, mover) - chance;
       if (loss <= tolerance) return JudgeAnswer.good;
-      if (loss > doubt) return JudgeAnswer.wrong;
-      final deeper =
-          _chance(await look(before, depthInDoubt), mover) -
-          _chance(await look(after, depthInDoubt), mover);
-      return _answer(deeper <= tolerance);
+      if (loss > doubt) return _refuse(loss, chance);
+      final bestDeeper = _chance(await look(before, depthInDoubt), mover);
+      final deeper = _chance(await look(after, depthInDoubt), mover);
+      return bestDeeper - deeper <= tolerance
+          ? JudgeAnswer.good
+          : _refuse(bestDeeper - deeper, deeper);
     } on Object {
       // Let go of the broken engine, so the next question starts a new one.
       unawaited(release());
@@ -148,8 +158,12 @@ class EnginePuzzleJudge implements PuzzleJudge {
     return score.winProbabilityFor(side).clamp(1 - limit, limit);
   }
 
-  static JudgeAnswer _answer(bool good) =>
-      good ? JudgeAnswer.good : JudgeAnswer.wrong;
+  /// For a move that is not good enough: it loses [loss] and leaves [chance].
+  /// One that is no blunder and keeps the player at least level is decent.
+  static JudgeAnswer _refuse(double loss, double chance) =>
+      loss < ReviewThresholds.blunder && chance >= 0.5
+      ? JudgeAnswer.close
+      : JudgeAnswer.wrong;
 
   /// Gives the engine back (another screen needs it: the app has only one).
   /// The next question starts it again.

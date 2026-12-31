@@ -26,7 +26,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 700));
     await tapMove(t, 'g1g2');
     await t.pump(const Duration(milliseconds: 100));
-    expect(findPlainContaining('That works too'), findsOneWidget);
+    expect(findPlainContaining('Kg2 is a good move too'), findsOneWidget);
     // The engine wanted Ra8 now; Rb7 was the move before.
     expect(findPlainContaining('Ra8'), findsOneWidget);
     expect(findPlainContaining('Rb7'), findsNothing);

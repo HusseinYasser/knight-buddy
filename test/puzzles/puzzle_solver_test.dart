@@ -6,7 +6,9 @@ import 'package:knight_buddy/puzzles/puzzle.dart';
 import 'package:knight_buddy/puzzles/puzzle_judge.dart';
 import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
 import 'package:knight_buddy/screens/puzzle_solver_screen.dart';
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:knight_buddy/widgets/play_board.dart' show boardData;
+import 'package:chessground/chessground.dart' show Arrow, Chessboard;
+import 'package:dartchess/dartchess.dart' show Chess, Move, Setup, Side, Square;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -157,7 +159,9 @@ void main() {
     expect(find.text('Solved!'), findsOneWidget);
     expect(find.text('White to move: find the best 2 moves'), findsOneWidget);
     expect(
-      findPlain('After Na3, Rxa3 wins your knight. Nc7+ wins a rook.'),
+      findPlain(
+        'After Na3, Rxa3 wins your knight. Nc7+ and then Nxa8 wins a rook.',
+      ),
       findsOneWidget,
     );
     expect(store.progressOf('g#41').solved, isTrue);
@@ -176,9 +180,12 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     expect(find.text('Solved!'), findsOneWidget);
     expect(
-      findPlain("That works too. The engine's pick was Nxa8."),
+      findPlainContaining('Nice, Nd5 is a good move too.'),
       findsOneWidget,
     );
+    expect(findPlainContaining("The engine's pick was Nxa8."), findsOneWidget);
+    // Nothing about the move from the game.
+    expect(findPlainContaining('After Na3'), findsNothing);
   });
 
   testWidgets('the solution of a longer line plays it once', (t) async {
@@ -212,7 +219,7 @@ void main() {
     await t.tap(key('puzzle-last'));
     await t.pump();
     expect(
-      findPlainContaining('Nc7+ wins a rook for a knight'),
+      findPlainContaining('Nc7+ and then Nxa8 wins a rook for a knight'),
       findsOneWidget,
     );
   });
@@ -345,10 +352,60 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
 
     expect(judge.asked, 1);
-    expect(findPlainContaining('That works too'), findsOneWidget);
+    expect(findPlainContaining('Kf1 is a good move too'), findsOneWidget);
     expect(findPlainContaining('Ra8'), findsOneWidget);
     expect(store.progressOf('g#21').solved, isTrue);
     expect(store.progressOf('g#21').box, 2);
+  });
+
+  testWidgets('a decent move gets a kind word, and a retry', (t) async {
+    final judge = FakeJudge(answer: JudgeAnswer.close);
+    await open(t, PuzzleSolverScreen(puzzles: [backRank()], judge: judge));
+    await tapMove(t, 'g1h1');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Good try'), findsOneWidget);
+    expect(
+      find.text('That is a decent move, but there is a better one.'),
+      findsOneWidget,
+    );
+    expect(find.text('Not that one'), findsNothing);
+    expect(key('puzzle-hint'), findsOneWidget);
+  });
+
+  testWidgets('the arrow for castling shows where the king goes', (t) async {
+    await open(
+      t,
+      PuzzleSolverScreen(
+        puzzles: const [
+          Puzzle(
+            id: 'g#7',
+            fen: '4k3/8/8/8/8/8/4P3/4K2R w K - 0 1',
+            solution: ['e1h1'],
+            source: PuzzleSource.own,
+          ),
+        ],
+        judge: FakeJudge(),
+      ),
+    );
+    await t.tap(key('puzzle-hint'));
+    await t.pump();
+    await t.tap(key('puzzle-hint'));
+    await t.pump();
+    final board = t.widget<Chessboard>(find.byType(Chessboard));
+    expect(board.shapes.single, isA<Arrow>());
+    expect((board.shapes.single as Arrow).dest, Square.g1);
+  });
+
+  test('castling marks the squares of the king', () {
+    for (final (fen, uci, seen) in [
+      ('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1h1', 'e1g1'),
+      ('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1a1', 'e1c1'),
+      ('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'h1h7', 'h1h7'),
+    ]) {
+      final move = Move.parse(uci)!;
+      final after = Chess.fromSetup(Setup.parseFen(fen)).play(move);
+      expect(boardData(after, last: move, player: null).lastMove!.uci, seen);
+    }
   });
 
   testWidgets('a move that checkmates is accepted without asking', (t) async {

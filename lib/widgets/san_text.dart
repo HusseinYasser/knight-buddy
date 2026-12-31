@@ -132,6 +132,9 @@ final _answer = RegExp(
   r'(?:\bAfter \S+, |\ballows |\blets (?:\S+ ){1,2}play )(?=[KQRBNa-h])',
 );
 
+// What belongs to the word before it.
+final _closing = RegExp(r'[.,:;!?)]+');
+
 /// Whether [text] has a move that gets a piece icon.
 bool hasSanIcons(String text) => tokenizeSan(text).any((t) => t.hasIcon);
 
@@ -277,13 +280,16 @@ class SanText extends StatelessWidget {
         ? const <int>{}
         : {for (final m in _answer.allMatches(text)) m.end};
     var end = 0;
-    for (final t in tokens) {
+    var closing = '';
+    for (final (i, t) in tokens.indexed) {
       final start = end;
       end += t.promotion == null
           ? t.text.length
           : t.text.length + 1 + t.rest.length;
       if (!t.isMove) {
-        spans.add(TextSpan(text: t.text));
+        final rest = t.text.substring(closing.length);
+        if (rest.isNotEmpty) spans.add(TextSpan(text: rest));
+        closing = '';
         continue;
       }
       final now = answers.contains(start) ? mover.opposite : side;
@@ -292,7 +298,12 @@ class SanText extends StatelessWidget {
         spans.add(TextSpan(text: t.text));
         continue;
       }
-      // The icon and the rest of the move are one unit: no line break between.
+      // The icon and the rest of the move are one unit, with the full stop or
+      // comma after it: no line break between.
+      final next = tokens.elementAtOrNull(i + 1);
+      closing = next == null || next.isMove
+          ? ''
+          : _closing.matchAsPrefix(next.text)?[0] ?? '';
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.baseline,
@@ -308,11 +319,12 @@ class SanText extends StatelessWidget {
                 if (t.piece != null) ...[
                   icon(t.piece!, now),
                   const SizedBox(width: 1),
-                  Text(t.rest, style: base),
+                  Text('${t.rest}$closing', style: base),
                 ] else ...[
                   Text(t.text, style: base),
                   icon(t.promotion!, now),
-                  if (t.rest.isNotEmpty) Text(t.rest, style: base),
+                  if (t.rest.isNotEmpty || closing.isNotEmpty)
+                    Text('${t.rest}$closing', style: base),
                 ],
               ],
             ),
@@ -320,6 +332,9 @@ class SanText extends StatelessWidget {
         ),
       );
     }
+    // Text that ends with an icon is laid out too tall when [maxLines] is
+    // reached: an invisible character at the end prevents that.
+    if (spans.last is WidgetSpan) spans.add(const TextSpan(text: '\u200B'));
     return Text.rich(
       TextSpan(style: style, children: spans),
       key: textKey,

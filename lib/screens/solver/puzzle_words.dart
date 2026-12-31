@@ -1,6 +1,8 @@
 import 'package:dartchess/dartchess.dart';
 
+import '../../coach/mistake_reason.dart' show LineOutcome;
 import '../../coach/move_caption.dart';
+import '../../coach/san_line.dart';
 import '../../models/parsed_game.dart';
 import '../../puzzles/puzzle.dart';
 
@@ -35,6 +37,37 @@ String puzzlePrompt(Puzzle p, {int found = 0}) {
     _ => 'find checkmate in $mate',
   };
   return '$side: $what';
+}
+
+/// What [line] from [fen] wins ([wins]), with the user's moves it takes: "Qxd8+
+/// and then Nxe5 wins a pawn."
+String winningMoves(String fen, List<String> line, LineOutcome wins) {
+  final sans = uciLineToSan(fen, line, maxPlies: wins.plies);
+  final yours = [for (var i = 0; i < sans.length; i += 2) sans[i]];
+  final what = wins.what(atOnce: wins.plies == 1);
+  if (yours.length < 2) return '${yours.firstOrNull ?? 'This'} wins $what.';
+  final last = yours.removeLast();
+  return '${yours.join(', ')} and then $last wins $what.';
+}
+
+/// What the coach says when the user solved the puzzle with [san], a move that
+/// is about as good as the engine's [pick]. [fen] is the position it was played
+/// in and [uci] the same move.
+String anotherGoodMove({
+  required String fen,
+  required String uci,
+  required String san,
+  required String pick,
+  required Side you,
+}) {
+  final why = MoveCaptioner(you: you)
+      .purposeOnly(fenBefore: fen, uci: uci, mover: you)
+      ?.text;
+  return [
+    'Nice, $san is a good move too.',
+    ?why,
+    'The engine\'s pick was $pick.',
+  ].join(' ');
 }
 
 /// What the coach says about step [n] of the puzzle's moves, while looking back
