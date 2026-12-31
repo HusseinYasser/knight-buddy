@@ -46,6 +46,10 @@ class ReviewLayout extends StatelessWidget {
   final Widget status;
   final Widget toolbar;
 
+  /// The strip and the toolbar change when a line starts or ends. The key keeps
+  /// what is between them as it is, so the board can slide the first move.
+  static const _middle = ValueKey('review-middle');
+
   /// The parts of the upright layout whose size never changes. What is left
   /// over is shared between the board and the gaps.
   static double _fixed(BuildContext context) =>
@@ -99,6 +103,7 @@ class ReviewLayout extends StatelessWidget {
             children: [
               moves,
               Expanded(
+                key: _middle,
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,6 +141,7 @@ class ReviewLayout extends StatelessWidget {
       children: [
         moves,
         Expanded(
+          key: _middle,
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
