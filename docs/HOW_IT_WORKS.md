@@ -485,8 +485,17 @@ a level: **Easy** (500 to 1099), **Medium** (1100 to 1599) or **Hard** (1600 to 
 | 4 or more | 21 days |
 
 (After a miss, the first clean solve brings it back after 1 day.) In a session,
-puzzles that are due come first, with a new one after every two. New ones from your
-games start with your most common weak spot.
+puzzles that are due come first, with a new one after every two.
+
+New ones from your games (`lib/puzzles/puzzle_queue.dart`) start with your most common
+weak spot and your newest games, but a session is not ten times the same lesson:
+
+- at most 4 of 10 new ones are about one weak spot, and it changes from puzzle to puzzle,
+- one puzzle per game,
+- of two mistakes within two moves of each other, only the costlier one.
+
+When that leaves places empty, the rules are dropped, so a few puzzles still make a
+full session.
 
 ---
 

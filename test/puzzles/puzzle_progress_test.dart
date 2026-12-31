@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:knight_buddy/analysis/move_review.dart' show MoveQuality;
+import 'package:knight_buddy/learning/game_profile.dart';
 import 'package:knight_buddy/learning/mistake_tag.dart';
 import 'package:knight_buddy/puzzles/puzzle.dart';
 import 'package:knight_buddy/puzzles/puzzle_progress_store.dart';
@@ -20,6 +23,41 @@ Puzzle puzzle(
   tags: tags,
   playedAt: playedAt,
 );
+
+/// A puzzle from half-move [ply] of [game].
+Puzzle fromGame(
+  String game,
+  int ply, {
+  MistakeTag tag = MistakeTag.hangingPiece,
+  int playedAt = 100,
+  double winLoss = 0.4,
+}) {
+  const fen = '4k3/8/8/8/8/8/8/4K3 w - - 0 1';
+  return Puzzle(
+    id: '$game#$ply',
+    fen: fen,
+    solution: const ['e1e2'],
+    source: PuzzleSource.own,
+    tags: [tag],
+    playedAt: playedAt,
+    gameId: game,
+    ply: ply,
+    mistake: FlaggedMove(
+      gameId: game,
+      ply: ply,
+      fenBefore: fen,
+      playedUci: 'e1d1',
+      evalLossCp: 300,
+      winLoss: winLoss,
+      quality: MoveQuality.blunder,
+      isMiss: false,
+      tags: [tag],
+      phase: GamePhase.middlegame,
+      color: Side.white,
+      timestamp: playedAt,
+    ),
+  );
+}
 
 void main() {
   group('the schedule', () {
@@ -220,6 +258,96 @@ void main() {
       final q = nextDue(all, const {}, now: _day, skip: {'n0', 'n1'}, limit: 5);
       expect(q, hasLength(5));
       expect(q.map((p) => p.id), isNot(contains('n0')));
+    });
+
+    group('a session of new puzzles is varied', () {
+      const hang = MistakeTag.hangingPiece;
+      const fork = MistakeTag.missedFork;
+      const weak = [hang, fork, MistakeTag.missedCapture];
+      List<Puzzle> next(
+        List<Puzzle> all, {
+        Map<String, PuzzleProgress> progress = const {},
+        int limit = 10,
+      }) => nextDue(all, progress, weakTags: weak, now: _day, limit: limit);
+      int about(List<Puzzle> q, MistakeTag tag) =>
+          q.where((p) => p.tags.first == tag).length;
+
+      /// [n] puzzles about [tag], each from a game of its own.
+      List<Puzzle> many(MistakeTag tag, int n) => [
+        for (var i = 0; i < n; i++)
+          fromGame('${tag.name}$i', 21, tag: tag, playedAt: 100 - i),
+      ];
+
+      test('at most four of ten are about one weak spot', () {
+        final q = next([
+          ...many(hang, 20),
+          ...many(fork, 5),
+          ...many(MistakeTag.missedCapture, 5),
+        ]);
+        expect(q, hasLength(10));
+        expect(about(q, hang), 4);
+        expect(about(q, fork), 4);
+        expect(about(q, MistakeTag.missedCapture), 2);
+        // The most common one first, and never twice in a row here.
+        expect(q.first.tags.first, hang);
+        for (var i = 1; i < q.length; i++) {
+          expect(q[i].tags.first, isNot(q[i - 1].tags.first));
+        }
+      });
+
+      test('with only one weak spot, that one fills the session', () {
+        expect(next(many(hang, 20)), hasLength(10));
+        // Another one goes in between, not at the end.
+        final q = next([...many(hang, 20), ...many(fork, 1)]);
+        expect(about(q, hang), 9);
+        expect(q[1].tags.first, fork);
+      });
+
+      test('one puzzle from a game while there are other games', () {
+        final long = [
+          for (final ply in [11, 21, 31, 41])
+            fromGame('long', ply, playedAt: 900),
+        ];
+        final q = next([...long, ...many(hang, 5)], limit: 4);
+        expect(q.where((p) => p.gameId == 'long'), hasLength(1));
+        // On its own the same game may fill the session.
+        expect(next(long), hasLength(4));
+      });
+
+      test('a game that is reviewed again gives no new puzzle beside it', () {
+        final all = [
+          fromGame('a', 11, playedAt: 900),
+          fromGame('b', 11),
+          fromGame('a', 41, playedAt: 900),
+          fromGame('c', 11),
+        ];
+        final q = next(all, progress: seen({'a#11': -2, 'b#11': -1}), limit: 3);
+        expect([for (final p in q) p.id], ['a#11', 'b#11', 'c#11']);
+      });
+
+      test('of two that are nearly the same position, the costlier first', () {
+        final all = [
+          fromGame('g', 21, winLoss: 0.3),
+          fromGame('g', 23, winLoss: 0.6),
+          fromGame('g', 41, winLoss: 0.2),
+        ];
+        expect(
+          [for (final p in next(all)) p.id],
+          ['g#23', 'g#41', 'g#21'],
+          reason: 'the near one comes when nothing else is left',
+        );
+        // Also once the costlier one has been solved.
+        final later = next(all, progress: seen({'g#23': 5}), limit: 1);
+        expect([for (final p in later) p.id], ['g#41']);
+      });
+
+      test('the same puzzles in any order give the same session', () {
+        final all = [...many(hang, 12), ...many(fork, 6)];
+        expect(
+          [for (final p in next(all.reversed.toList())) p.id],
+          [for (final p in next(all)) p.id],
+        );
+      });
     });
 
     test('practice again offers the longest unseen first', () {
