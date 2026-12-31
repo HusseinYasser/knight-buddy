@@ -88,6 +88,10 @@ void main() {
       expect(key('band-me'), findsOneWidget);
       for (final b in Difficulty.values) {
         expect(key('band-${b.name}'), findsOneWidget);
+        expect(
+          t.getSize(key('band-${b.name}')).height,
+          greaterThanOrEqualTo(48),
+        );
       }
       expect(find.textContaining('about 1000 on Lichess'), findsOneWidget);
       for (final theme in PuzzleThemes.all) {

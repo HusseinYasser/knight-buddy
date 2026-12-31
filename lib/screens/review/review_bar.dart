@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme.dart';
 import '../../look.dart';
 
-const reviewBarHeight = 46.0;
+const reviewBarHeight = 48.0;
 
 /// Extra air between the bar and the phone's own gesture area, on top of the
 /// safe-area inset.
-const reviewBarLift = 18.0;
+const reviewBarLift = 16.0;
 
 /// The bar at the bottom of a review. No band of its own: the buttons sit on
 /// the page.

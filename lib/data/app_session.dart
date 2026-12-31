@@ -22,6 +22,7 @@ class SavedGame {
     required this.bottomIsWhite,
     required this.savedAt,
     this.online = false,
+    this.index = 0,
   });
 
   final String white;
@@ -38,6 +39,10 @@ class SavedGame {
   /// True for games that came from chess.com, whose players have profiles.
   final bool online;
 
+  /// The half-move that was on the board (0 = the start position). Saved on its
+  /// own, since it changes with every step.
+  final int index;
+
   Side get orientation => bottomIsWhite ? Side.white : Side.black;
 
   factory SavedGame.of(
@@ -45,6 +50,7 @@ class SavedGame {
     required String pgn,
     required Side orientation,
     bool online = false,
+    int index = 0,
     DateTime? now,
   }) => SavedGame(
     white: game.white,
@@ -54,6 +60,18 @@ class SavedGame {
     bottomIsWhite: orientation == Side.white,
     savedAt: now ?? DateTime.now(),
     online: online,
+    index: index,
+  );
+
+  SavedGame at(int index) => SavedGame(
+    white: white,
+    black: black,
+    result: result,
+    pgn: pgn,
+    bottomIsWhite: bottomIsWhite,
+    savedAt: savedAt,
+    online: online,
+    index: index,
   );
 
   Map<String, dynamic> toJson() => {
@@ -99,6 +117,7 @@ class AppSession extends ChangeNotifier {
 
   static const _userKey = 'chesscom-user';
   static const _gameKey = 'last-game';
+  static const _placeKey = 'last-game-move';
   static const _rapidKey = 'rapid-rating';
 
   final ChessComClient client;
@@ -150,7 +169,10 @@ class AppSession extends ChangeNotifier {
       _username = (name == null || name.isEmpty) ? null : name;
       _rapid = prefs.getInt(_rapidKey);
       final raw = prefs.getString(_gameKey);
-      if (raw != null) _lastGame = SavedGame.fromJson(jsonDecode(raw));
+      if (raw != null) {
+        _lastGame = SavedGame.fromJson(jsonDecode(raw));
+        _lastGame = _lastGame?.at(prefs.getInt(_placeKey) ?? 0);
+      }
     } on Object {
       // Start fresh.
     }
@@ -190,7 +212,10 @@ class AppSession extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_rapidKey);
-      if (forgetGame) await prefs.remove(_gameKey);
+      if (forgetGame) {
+        await prefs.remove(_gameKey);
+        await prefs.remove(_placeKey);
+      }
       if (clean == null) {
         await prefs.remove(_userKey);
       } else {
@@ -225,6 +250,20 @@ class AppSession extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_gameKey, jsonEncode(game.toJson()));
+      await prefs.setInt(_placeKey, _lastGame?.index ?? 0);
+    } on Object {
+      // Applies for this session.
+    }
+  }
+
+  /// Remembers that the last game is at half-move [index], to continue there.
+  /// Nothing on the screen depends on it, so nobody is told.
+  Future<void> rememberPlace(int index) async {
+    final game = _lastGame;
+    if (game == null) return;
+    _lastGame = game.at(index);
+    try {
+      await (await SharedPreferences.getInstance()).setInt(_placeKey, index);
     } on Object {
       // Applies for this session.
     }

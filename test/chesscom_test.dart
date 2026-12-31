@@ -268,4 +268,22 @@ void main() {
     // bob's profile says GM; the badge shows up on his card.
     expect(find.text('GM'), findsOneWidget);
   });
+
+  test('an outage at chess.com is said in plain words', () async {
+    for (final status in [500, 503]) {
+      final client = ChessComClient(
+        httpClient: MockClient((_) async => http.Response('oops', status)),
+      );
+      await expectLater(
+        client.fetchRecentGames('alice'),
+        throwsA(
+          isA<ChessComException>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains("isn't answering"), isNot(contains('$status'))),
+          ),
+        ),
+      );
+    }
+  });
 }

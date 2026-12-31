@@ -60,7 +60,7 @@ class ReviewToolbar extends StatelessWidget {
         Expanded(
           flex: 7,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: NextFlagButton(
               key: const Key('next-flag'),
               label: takeaway ? 'Game takeaway' : filter.nextLabel,

@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/chesscom_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/import_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/puzzles_screen.dart';
 import 'data/app_session.dart';
+import 'theme.dart';
 import 'widgets/app_logo.dart';
 import 'widgets/coach_avatar.dart';
 import 'widgets/nav_bar.dart';
@@ -97,5 +99,18 @@ class _GamesTab extends StatelessWidget {
   Widget build(BuildContext context) => ChessComScreen(
     title: 'Games',
     initialUsername: SessionScope.of(context).username,
+    actions: [
+      // The other way in: a game from anywhere else.
+      TextButton.icon(
+        key: const Key('paste-game'),
+        style: TextButton.styleFrom(foregroundColor: Brand.greenBright),
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const ImportScreen())),
+        icon: const Icon(Icons.content_paste_rounded),
+        label: const Text('Paste a game'),
+      ),
+      const SizedBox(width: Space.sm),
+    ],
   );
 }

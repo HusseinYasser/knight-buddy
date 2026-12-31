@@ -188,3 +188,7 @@ Future<void> snapshot(WidgetTester t, String name) async {
       ..writeAsBytesSync(bytes);
   });
 }
+
+/// [child] with [session] around it, for a screen on its own.
+Widget sessionScope(AppSession session, Widget child) =>
+    SessionScope(session: session, child: child);
