@@ -49,9 +49,10 @@ class AnalyzeCard extends StatelessWidget {
 
   Widget _idle(BuildContext context, TextStyle? muted) {
     if (session.username == null) {
+      // The card at the top has the button to connect.
       return Text(
-        'Connect your chess.com account in More, and I can analyze your '
-        'recent games here.',
+        'Once your chess.com account is connected, I can analyze your recent '
+        'games here.',
         key: const Key('profile-needs-account'),
         style: muted,
       );

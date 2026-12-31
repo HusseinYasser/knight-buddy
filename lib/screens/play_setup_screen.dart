@@ -116,15 +116,15 @@ class _PlaySetupScreenState extends State<PlaySetupScreen> {
                             segments: const [
                               ButtonSegment(
                                 value: _Colour.white,
-                                label: Text('White'),
+                                label: _OneLine('White'),
                               ),
                               ButtonSegment(
                                 value: _Colour.random,
-                                label: Text('Random'),
+                                label: _OneLine('Random'),
                               ),
                               ButtonSegment(
                                 value: _Colour.black,
-                                label: Text('Black'),
+                                label: _OneLine('Black'),
                               ),
                             ],
                             selected: {_colour},
@@ -189,4 +189,15 @@ class _Card extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A word that gets smaller rather than breaking in two.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 }

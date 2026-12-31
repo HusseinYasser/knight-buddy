@@ -78,6 +78,7 @@ class ReviewOptions extends StatelessWidget {
   const ReviewOptions({
     super.key,
     required this.engineSummary,
+    this.note,
     required this.filter,
     required this.bothSides,
     required this.onFilter,
@@ -89,6 +90,10 @@ class ReviewOptions extends StatelessWidget {
 
   /// What the engine thinks of the position on the board.
   final String engineSummary;
+
+  /// Why the game is not in the profile. The coach says it at the start; here
+  /// it can always be found.
+  final String? note;
   final ReviewFilter filter;
   final bool bothSides;
   final ValueChanged<ReviewFilter> onFilter;
@@ -121,6 +126,16 @@ class ReviewOptions extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          if (note case final note?) ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              note,
+              key: const Key('options-note'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Text('Look for', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
@@ -229,7 +244,7 @@ class PieceSetPicker extends StatelessWidget {
                       set == PieceSet.cburnett ? 'Cburnett' : set.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: Colors.white),
+                      style: TextStyle(fontSize: 10, color: look.text),
                     ),
                   ],
                 ),

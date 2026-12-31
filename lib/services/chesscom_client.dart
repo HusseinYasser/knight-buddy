@@ -135,6 +135,11 @@ class ChessComClient {
     if (res.statusCode == 429) {
       throw const ChessComException('Too many requests. Try again shortly.');
     }
+    if (res.statusCode >= 500) {
+      throw const ChessComException(
+        "chess.com isn't answering right now. Try again in a while.",
+      );
+    }
     if (res.statusCode != 200) {
       throw ChessComException('chess.com error (HTTP ${res.statusCode})');
     }

@@ -51,14 +51,16 @@ class SessionSummary extends StatelessWidget {
                     color: Palette.textMuted,
                   ),
                 ),
-                const SizedBox(height: Space.sm),
-                Text(
-                  'The ones you struggled with will come back sooner.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Palette.textMuted,
+                if (clean < total) ...[
+                  const SizedBox(height: Space.sm),
+                  Text(
+                    'The ones you struggled with will come back sooner.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: Palette.textMuted,
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(height: Space.xl),
                 FilledButton(
                   key: const Key('puzzle-done'),

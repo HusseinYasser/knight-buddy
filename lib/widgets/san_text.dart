@@ -196,6 +196,79 @@ class SanText extends StatelessWidget {
     };
   }
 
+  /// How wide the icon of a piece is, next to text of [fontSize].
+  static double _iconSize(double fontSize) => fontSize * 1.25;
+
+  /// How tall [text] is at [maxWidth], its icons included. [style] is
+  /// the complete style, with the font.
+  static double heightOf(
+    String text, {
+    required TextStyle style,
+    required TextScaler scaler,
+    required double maxWidth,
+  }) {
+    double widthOf(String part) {
+      final painter = TextPainter(
+        text: TextSpan(text: part, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final fontSize = style.fontSize ?? 14;
+    // An icon is enlarged with the text round it.
+    final scale = scaler.scale(fontSize) / fontSize;
+    final spans = <InlineSpan>[];
+    final icons = <PlaceholderDimensions>[];
+    final tokens = tokenizeSan(text);
+    var closing = '';
+    for (final (i, t) in tokens.indexed) {
+      if (!t.hasIcon) {
+        spans.add(TextSpan(text: t.text.substring(closing.length)));
+        closing = '';
+        continue;
+      }
+      // The full stop after a move stays on its line, as in [build].
+      final next = tokens.elementAtOrNull(i + 1);
+      closing = next == null || next.isMove
+          ? ''
+          : _closing.matchAsPrefix(next.text)?[0] ?? '';
+      final words = t.piece != null
+          ? 1 + widthOf(t.rest)
+          : widthOf(t.text) + (t.rest.isEmpty ? 0 : widthOf(t.rest));
+      spans.add(
+        const WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: SizedBox.shrink(),
+        ),
+      );
+      icons.add(
+        PlaceholderDimensions(
+          size: Size(
+            (_iconSize(fontSize) + words + widthOf(closing)) * scale,
+            fontSize * scale,
+          ),
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          baselineOffset: fontSize * scale * 0.95,
+        ),
+      );
+    }
+    final painter = TextPainter(
+      text: TextSpan(style: style, children: spans),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    );
+    if (icons.isNotEmpty) painter.setPlaceholderDimensions(icons);
+    painter.layout(maxWidth: maxWidth);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = tokenizeSan(text, alsoPlainMoves: alternate);
@@ -212,7 +285,7 @@ class SanText extends StatelessWidget {
     // A WidgetSpan does not inherit the text style: give it the same one.
     final base = DefaultTextStyle.of(context).style.merge(style);
     final fontSize = base.fontSize ?? 14;
-    final size = fontSize * 1.25;
+    final size = _iconSize(fontSize);
     // In the layout an icon is only as tall as a capital letter, so it does
     // not stretch the line: the picture overflows that box upwards.
     final slot = fontSize * 0.95;

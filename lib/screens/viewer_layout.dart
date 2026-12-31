@@ -29,6 +29,14 @@ class ViewerGaps {
       'rowBoard: $rowBoard, rowFooter: $rowFooter)';
 }
 
+/// The smallest gaps.
+const minViewerGaps = ViewerGaps(
+  evalCoach: 8,
+  coachRow: 8,
+  rowBoard: 12,
+  rowFooter: 8,
+);
+
 /// The board size and gaps for one screen.
 class ViewerMetrics {
   const ViewerMetrics({required this.board, required this.gaps});
@@ -51,12 +59,7 @@ ViewerMetrics computeViewerMetrics({
   required double fixed,
   double minBoard = 200,
 }) {
-  const mins = ViewerGaps(
-    evalCoach: 8,
-    coachRow: 8,
-    rowBoard: 12,
-    rowFooter: 8,
-  );
+  const mins = minViewerGaps;
   const maxs = ViewerGaps(
     evalCoach: 16,
     coachRow: 16,

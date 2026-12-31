@@ -59,9 +59,12 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _analyze() =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const ImportScreen()));
+  /// The user's own games when an account is connected, else a game to paste.
+  void _analyze(AppSession session) => session.username != null
+      ? widget.onOpenTab(1)
+      : Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const ImportScreen()));
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
         index: i++,
         child: LookHero(
           first: connect ?? practice,
-          onAnalyze: _analyze,
+          onAnalyze: () => _analyze(session),
           onPlay: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const PlaySetupScreen()),
           ),
@@ -218,6 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
         game: ParsedGame.fromPgn(saved.pgn),
         pgn: saved.pgn,
         orientation: saved.orientation,
+        initialIndex: saved.index,
         profileLoader: saved.online ? session.client.fetchProfile : null,
       );
     } on FormatException catch (e) {
