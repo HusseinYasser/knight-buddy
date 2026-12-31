@@ -177,6 +177,24 @@ void main() {
       await tester.pump();
       expect(text(tester, 'current-move'), '1. e4');
     });
+
+    testWidgets('a failed analysis can be tried again', (tester) async {
+      var starts = 0;
+      await tester.pumpWidget(
+        app(
+          () async => starts++ == 0
+              ? throw const EngineException('The engine did not start')
+              : likeableEngine(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('analysis-error')), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('analysis-error')), findsNothing);
+      expect(find.text('Try again'), findsNothing);
+      expect(await engineSummary(tester), contains('Eval +0.34'));
+    });
   });
 
   group('player cards', () {

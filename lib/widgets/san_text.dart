@@ -127,9 +127,10 @@ List<SanToken> tokenizeSan(String text, {bool alsoPlainMoves = false}) {
 }
 
 // Where the coach's sentences name the answer to a move: "After h3, Nxe4 wins",
-// "This allows Nxe4", "This lets you play Nxe4".
+// "This allows Nxe4", "This lets you play Nxe4", or the coach's own next move
+// in a game against it: "Now I can play Nxe4".
 final _answer = RegExp(
-  r'(?:\bAfter \S+, |\ballows |\blets (?:\S+ ){1,2}play )(?=[KQRBNa-h])',
+  r'(?:\bAfter \S+, |\ballows |\blets (?:\S+ ){1,2}play |\bI can play )(?=[KQRBNa-h])',
 );
 
 /// Whether [text] has a move that gets a piece icon.

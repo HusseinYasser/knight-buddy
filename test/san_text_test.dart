@@ -216,6 +216,27 @@ void main() {
       expect(plainOf(t.widget<Text>(find.byKey(const Key('k')))), 'Nd3 wins');
     });
   });
+
+  testWidgets('the move the coach says it can play has its own color', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: SanText(
+          'Good. Now I can play Bc4: it attacks your pawn.',
+          mover: Side.white,
+        ),
+      ),
+    );
+    final icon = t.widget<Image>(
+      find.descendant(
+        of: find.byKey(const Key('san-icon-B')),
+        matching: find.byType(Image),
+        matchRoot: true,
+      ),
+    );
+    expect('${icon.image}', contains('bB'));
+  });
 }
 
 Object? tester(WidgetTester t) => t.takeException();

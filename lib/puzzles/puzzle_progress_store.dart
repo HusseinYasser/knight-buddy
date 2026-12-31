@@ -197,7 +197,11 @@ class PuzzleProgressStore extends ChangeNotifier {
 
   /// Moves the library level after one puzzle (see [LibraryLevel]). The change
   /// is visible at once; saving happens in the background.
-  Future<void> applyLevelResult({required bool clean, required int initial}) {
+  Future<void> applyLevelResult({
+    required bool clean,
+    required int initial,
+  }) async {
+    if (!_loaded) await _ready();
     _level = levelFor(initial).after(clean: clean);
     notifyListeners();
     return _save();
@@ -209,9 +213,19 @@ class PuzzleProgressStore extends ChangeNotifier {
   /// Reads the saved progress. Safe to call again; it reads once.
   Future<void> load() => _loading ??= _load();
 
+  /// Waits for the progress shown now, also when [switchTo] is called in the
+  /// meantime: a change to one that is not read yet would overwrite it.
+  Future<void> _ready() async {
+    do {
+      await load();
+    } while (!_loaded);
+  }
+
   Future<void> _load() async {
     final generation = _generation;
     try {
+      await _writes; // what was just recorded has to be in it
+      if (generation != _generation) return;
       final raw = await _storage.read(_bucket);
       if (generation != _generation) return;
       if (raw != null) {
@@ -246,7 +260,7 @@ class PuzzleProgressStore extends ChangeNotifier {
     required bool clean,
     DateTime? now,
   }) async {
-    await load();
+    await _ready();
     final at = now ?? DateTime.now();
     final before = progressOf(id);
     final up = solved && clean;
@@ -291,7 +305,7 @@ class PuzzleProgressStore extends ChangeNotifier {
 
   /// Forgets everything of the current account (other accounts keep theirs).
   Future<void> clear() async {
-    await load();
+    await _ready();
     _progress.clear();
     _days.clear();
     _level = null;

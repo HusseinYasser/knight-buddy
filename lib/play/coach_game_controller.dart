@@ -62,6 +62,9 @@ class CoachGameController extends ChangeNotifier {
   bool _hushed = false;
   final _evals = <String, PositionEval>{};
 
+  /// Searches still running, so no position is searched twice.
+  final _looking = <String, Future<PositionEval>>{};
+
   CoachGameStatus _status = CoachGameStatus.yourMove;
   CoachResult? _result;
   String _ending = '';
@@ -230,13 +233,11 @@ class CoachGameController extends ChangeNotifier {
         ? Future<void>.value()
         : Future<void>.delayed(pause);
     final session = await _engine();
-    await session.setMultiPv(_picker.style.lines);
-    final PositionEval wide;
-    try {
-      wide = await session.evaluate(pos.fen, depth: _picker.style.depth);
-    } finally {
-      await session.setMultiPv(1);
-    }
+    final wide = await session.evaluate(
+      pos.fen,
+      depth: _picker.style.depth,
+      lines: _picker.style.lines,
+    );
     if (_stale(turn)) return;
     final last = lastMove;
     final move = _picker.pick(
@@ -368,8 +369,17 @@ class CoachGameController extends ChangeNotifier {
   Future<PositionEval> _look(String fen) async {
     final known = _evals[fen];
     if (known != null) return known;
-    final session = await _engine();
-    return _evals[fen] = await session.evaluate(fen, depth: depth);
+    final running = _looking[fen];
+    if (running != null) return running;
+    final search = _looking[fen] = () async {
+      final session = await _engine();
+      return session.evaluate(fen, depth: depth);
+    }();
+    try {
+      return _evals[fen] = await search;
+    } finally {
+      if (identical(_looking[fen], search)) _looking.remove(fen);
+    }
   }
 
   Future<EngineSession> _engine() {
@@ -389,6 +399,7 @@ class CoachGameController extends ChangeNotifier {
     final starting = _starting;
     _session = null;
     _starting = null;
+    _looking.clear();
     try {
       await (await starting)?.dispose();
     } on Object {

@@ -146,6 +146,19 @@ void main() {
     await expectLater(s.evaluate(startFen), throwsA(isA<EngineException>()));
   });
 
+  test('extra lines are for one search only', () async {
+    final engine = likeableEngine();
+    final s = await EngineSession.start(engine);
+    // The second search is asked for while the first is still running.
+    await Future.wait([
+      s.evaluate(startFen, lines: 60),
+      s.evaluate(afterE4, depth: 9),
+    ]);
+    final lines = engine.sent.lastIndexWhere((c) => c.contains('MultiPV'));
+    expect(engine.sent[lines], 'setoption name MultiPV value 1');
+    expect(engine.sent.indexOf('go depth 9'), greaterThan(lines));
+  });
+
   group('real Stockfish (skipped unless a binary is installed)', () {
     final path = [
       Platform.environment['STOCKFISH_PATH'],

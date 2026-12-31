@@ -89,4 +89,85 @@ void main() {
       expect(c.completed, lessThan(c.total));
     },
   );
+
+  test('an engine that breaks in an unexpected way is a failure too', () async {
+    final c = GameAnalysisController(
+      game: game,
+      startEngine: () async => throw StateError('not ready'),
+    );
+    await c.start();
+    expect(c.status, AnalysisStatus.failed);
+    expect(c.error, isNot(contains('not ready')));
+  });
+
+  test('a retry goes on where it failed, with one engine at a time', () async {
+    final engines = <FakeEngine>[];
+    final c = GameAnalysisController(
+      game: game,
+      startEngine: () async {
+        expect(engines.every((e) => e.disposed), isTrue);
+        final first = engines.isEmpty;
+        var searches = 0;
+        final e = FakeEngine(
+          onGo: (_) => first && ++searches > 2
+              ? throw const EngineException('gone')
+              : ['info depth 8 multipv 1 score cp 20 pv a2a3', 'bestmove a2a3'],
+        );
+        engines.add(e);
+        return e;
+      },
+    );
+    await c.start();
+    expect(c.status, AnalysisStatus.failed);
+    expect(c.completed, 2);
+
+    await Future.wait([c.retry(), c.retry()]);
+    expect(c.status, AnalysisStatus.done);
+    expect(c.error, isNull);
+    expect(c.completed, 4);
+    expect(c.reviews.skip(1), everyElement(isNotNull));
+    expect(engines, hasLength(2));
+    expect(
+      engines.last.sent.where((s) => s.startsWith('position ')),
+      isNot(contains('position fen ${game.startFen}')),
+    );
+  });
+
+  test('a retry waits until the failed engine is gone', () async {
+    final engines = <_SlowToStop>[];
+    var overlapped = false;
+    final c = GameAnalysisController(
+      game: game,
+      startEngine: () async {
+        overlapped |= engines.any((e) => !e.disposed);
+        final e = _SlowToStop(fails: engines.isEmpty);
+        engines.add(e);
+        return e;
+      },
+    );
+    final retried = Completer<void>();
+    c.addListener(() {
+      if (c.status == AnalysisStatus.failed) retried.complete(c.retry());
+    });
+    await c.start();
+    await retried.future;
+    expect(c.status, AnalysisStatus.done);
+    expect(engines, hasLength(2));
+    expect(overlapped, isFalse);
+  });
+}
+
+class _SlowToStop extends FakeEngine {
+  _SlowToStop({required bool fails})
+    : super(
+        onGo: (_) => fails
+            ? throw const EngineException('gone')
+            : ['info depth 8 multipv 1 score cp 20 pv a2a3', 'bestmove a2a3'],
+      );
+
+  @override
+  Future<void> dispose() async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await super.dispose();
+  }
 }

@@ -106,12 +106,14 @@ class EngineSession {
   }
 
   /// Sets how many candidate lines [evaluate] returns.
-  Future<void> setMultiPv(int count) => _enqueue(() async {
+  Future<void> setMultiPv(int count) => _enqueue(() => _setMultiPv(count));
+
+  Future<void> _setMultiPv(int count) async {
     if (count == _multiPv) return;
     _engine.send('setoption name MultiPV value $count');
     await _request('isready', 'readyok', const Duration(seconds: 10));
     _multiPv = count;
-  });
+  }
 
   /// Tells the engine a new game starts, so it forgets the previous one.
   Future<void> newGame() => _enqueue(() async {
@@ -123,12 +125,24 @@ class EngineSession {
   /// Finished games (mate, stalemate, dead position) are scored without
   /// asking the engine. With [without] (a move as the engine prints it), only
   /// the other moves are considered: the best of them is the second-best move.
+  /// [lines] asks for that many candidate lines, for this search only.
   Future<PositionEval> evaluate(
     String fen, {
     int depth = 14,
     String? without,
+    int? lines,
     Duration timeout = const Duration(seconds: 60),
-  }) => _enqueue(() => _evaluate(fen, depth, timeout, without));
+  }) => _enqueue(() async {
+    if (lines == null) return _evaluate(fen, depth, timeout, without);
+    // One step in the queue, so no other search ever runs with these lines.
+    final before = _multiPv;
+    await _setMultiPv(lines);
+    try {
+      return await _evaluate(fen, depth, timeout, without);
+    } finally {
+      if (!_broken) await _setMultiPv(before);
+    }
+  });
 
   Future<PositionEval> _evaluate(
     String fen,
