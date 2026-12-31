@@ -119,7 +119,7 @@ class _BandChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Container(
-            height: 38,
+            height: 48,
             alignment: Alignment.center,
             child: Text(
               label,

@@ -77,7 +77,7 @@ class ResultsCard extends StatelessWidget {
                 ? Text(
                     'no games',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: Palette.textDisabled,
+                      color: Palette.textMuted,
                     ),
                   )
                 : Text(

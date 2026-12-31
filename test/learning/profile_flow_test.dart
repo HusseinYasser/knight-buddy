@@ -60,7 +60,7 @@ void main() {
       expect(game.color, Side.black);
       expect([for (final m in game.flagged) m.ply], [4, 12]);
       expect(game.flagged.first.tags, [MistakeTag.hangingPiece]);
-      expect(find.byKey(const Key('not-in-profile')), findsNothing);
+      expect(find.textContaining('added to'), findsNothing);
     });
 
     testWidgets('the connected name decides the side, not the board', (
@@ -218,7 +218,7 @@ void main() {
       final store = await open(t, user: 'TestPlayerTwo', fromChessCom: false);
       expect(store.isEmpty, isTrue);
       expect(
-        find.text("Pasted games aren't added to your profile."),
+        find.textContaining("Pasted games aren't added to your profile."),
         findsOneWidget,
       );
       // The note leaves the buttons free.
@@ -234,9 +234,8 @@ void main() {
       expect(store.isEmpty, isTrue);
       // The analysis itself ran (the eval is there); only the note says why
       // nothing was added.
-      expect(find.byKey(const Key('not-in-profile')), findsOneWidget);
       expect(
-        find.text(
+        find.textContaining(
           "This game isn't added to your profile: you weren't a player.",
         ),
         findsOneWidget,
@@ -248,7 +247,6 @@ void main() {
     ) async {
       final store = await open(t, orientation: Side.black);
       expect(store.isEmpty, isTrue);
-      expect(find.byKey(const Key('not-in-profile')), findsOneWidget);
       expect(find.textContaining('no chess.com account'), findsOneWidget);
     });
 

@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'captured_pieces_row.dart';
 import 'player_avatar.dart';
 
 /// A player's avatar, name, title and rating, shown above or below the board.
@@ -13,6 +16,7 @@ class PlayerCard extends StatelessWidget {
     this.avatarUrl,
     this.captured,
     this.trailing,
+    this.height = avatarHeight,
   });
 
   final String name;
@@ -33,8 +37,21 @@ class PlayerCard extends StatelessWidget {
   static const double avatarWidth = 48;
   static const double avatarHeight = 52;
 
+  /// The least height: room for the name and the captured pieces.
+  static double minHeightFor(BuildContext context) => math.min(
+    avatarHeight,
+    CapturedPiecesRow.height +
+        1 +
+        MediaQuery.textScalerOf(context)
+            .scale(_nameSize * _nameLine)
+            .ceilToDouble(),
+  );
+
+  static const _nameSize = 13.5;
+  static const _nameLine = 1.25;
+
   /// The whole row is as tall as the avatar.
-  static const double height = avatarHeight;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -67,9 +84,9 @@ class PlayerCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium?.copyWith(
               fontFamily: fontFamily,
-              fontSize: 13.5,
+              fontSize: _nameSize,
               fontWeight: FontWeight.w600,
-              height: 1.25,
+              height: _nameLine,
             ),
           ),
         ),
@@ -92,7 +109,7 @@ class PlayerCard extends StatelessWidget {
       height: height,
       child: Row(
         children: [
-          _Avatar(url: avatarUrl),
+          _Avatar(url: avatarUrl, height: height),
           const SizedBox(width: Space.md),
           Expanded(
             // The name at the top of the avatar's height and the captured
@@ -111,16 +128,18 @@ class PlayerCard extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.url});
+  const _Avatar({required this.url, required this.height});
 
   final String? url;
+  final double height;
+  double get width => height * PlayerCard.avatarWidth / PlayerCard.avatarHeight;
 
   @override
   Widget build(BuildContext context) {
     final placeholder = PlayerAvatarPlaceholder(
       key: const Key('avatar-placeholder'),
-      width: PlayerCard.avatarWidth,
-      height: PlayerCard.avatarHeight,
+      width: width,
+      height: height,
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(Radii.sm),
@@ -129,8 +148,8 @@ class _Avatar extends StatelessWidget {
           : Image.network(
               url!,
               key: const Key('avatar-image'),
-              width: PlayerCard.avatarWidth,
-              height: PlayerCard.avatarHeight,
+              width: width,
+              height: height,
               cacheHeight: pictureHeight(context, PlayerCard.avatarHeight),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => placeholder,

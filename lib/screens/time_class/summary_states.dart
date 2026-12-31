@@ -5,6 +5,7 @@ import '../../theme.dart';
 import '../../widgets/coach_avatar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/time_control_icons.dart';
+import '../more/connect_button.dart';
 import 'summary_parts.dart';
 
 class EmptyClass extends StatelessWidget {
@@ -68,12 +69,14 @@ class NoAccount extends StatelessWidget {
             const SizedBox(height: Space.sm),
             Text(
               'The summaries are built from your own games. Connect your '
-              'account in More to see them.',
+              'account to see them.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: Palette.textMuted,
               ),
             ),
+            const SizedBox(height: Space.lg),
+            const ConnectButton(key: Key('summary-connect')),
           ],
         ),
       ),
