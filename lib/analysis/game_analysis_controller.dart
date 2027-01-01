@@ -63,6 +63,8 @@ class GameAnalysisController extends ChangeNotifier {
     for (final p in game.plies) p.fenAfter,
   ];
 
+  Future<void> _work = Future.value();
+
   /// Starts the analysis. Does nothing if it is already running or finished.
   Future<void> start() async {
     if (_started) return;
@@ -71,7 +73,21 @@ class GameAnalysisController extends ChangeNotifier {
     // from idle to done.
     if (await _fromCache()) return;
     if (_disposed) return;
+    await (_work = _analyse());
+  }
+
+  /// Goes on after a failure, from the first position that is still missing.
+  Future<void> retry() async {
+    if (_status != AnalysisStatus.failed || _disposed) return;
+    _error = null;
     _set(AnalysisStatus.running);
+    await _work; // the engine that failed is gone first
+    if (_disposed) return;
+    await (_work = _analyse());
+  }
+
+  Future<void> _analyse() async {
+    if (_status != AnalysisStatus.running) _set(AnalysisStatus.running);
     try {
       final session = await EngineSession.start(await startEngine());
       if (_disposed) {
@@ -84,9 +100,11 @@ class GameAnalysisController extends ChangeNotifier {
       final fens = _fens;
       for (var i = 0; i < fens.length; i++) {
         if (_disposed) return;
-        final result = await session.evaluate(fens[i], depth: depth);
-        if (_disposed) return;
-        evals[i] = result;
+        if (evals[i] == null) {
+          final result = await session.evaluate(fens[i], depth: depth);
+          if (_disposed) return;
+          evals[i] = result;
+        }
         if (i >= 1) {
           reviews[i] = reviewMove(ply: i, game: game, evals: evals);
           // Right after the first search the engine still remembers most of
@@ -102,6 +120,10 @@ class GameAnalysisController extends ChangeNotifier {
     } on EngineException catch (e) {
       if (_disposed) return;
       _error = e.message;
+      _set(AnalysisStatus.failed);
+    } on Object {
+      if (_disposed) return;
+      _error = 'The engine stopped working.';
       _set(AnalysisStatus.failed);
     } finally {
       // Give the engine back as soon as the work is done: the app has one

@@ -345,7 +345,10 @@ void main() {
         ),
       )!;
       expect(c.tone, CaptionTone.note);
-      expect(c.text, 'A more accurate move was e4.');
+      expect(
+        c.text,
+        'A more accurate move was e4: it claims space in the center.',
+      );
     });
 
     test(
@@ -374,7 +377,7 @@ void main() {
       },
     );
 
-    test('without the engine reply it says the queen is still attacked', () {
+    test('without the engine reply no reason is guessed', () {
       final c = caption(
         request(
           fen: bg4Fen,
@@ -389,9 +392,10 @@ void main() {
       )!;
       expect(
         c.text,
-        'Your queen on c4 is still attacked by a knight and nothing protects '
-        'it. A better move was Bg4+.',
+        'You were winning, and after Rg8 the game is about equal. '
+        'A better move was Bg4+.',
       );
+      expect(c.vague, isTrue);
     });
 
     test('walking into a forced mate says so', () {
@@ -790,6 +794,171 @@ void main() {
           cpAfter: -478,
         ),
         contains('This allows Nxc5, which takes your bishop.'),
+      );
+    });
+  });
+
+  group('the reason comes from the engine\'s lines', () {
+    String? told(
+      String fen,
+      String uci, {
+      required int before,
+      required int after,
+      required String best,
+      required String reply,
+      MoveQuality quality = MoveQuality.blunder,
+      double bestWin = 0.55,
+      double playedWin = 0.3,
+      Score? scoreBefore,
+    }) {
+      final pos = Chess.fromSetup(Setup.parseFen(fen));
+      final sign = pos.turn == Side.white ? 1 : -1;
+      final bestUci = best.split(' ').first;
+      return MoveCaptioner(you: pos.turn)
+          .fromRequest(
+            CoachRequest(
+              ply: 1,
+              mover: pos.turn,
+              playedSan: pos.makeSan(parseUci(pos, uci)).$2,
+              playedUci: uci,
+              quality: quality,
+              isMiss: false,
+              winLoss: bestWin - playedWin,
+              bestWinChance: bestWin,
+              playedWinChance: playedWin,
+              fenBefore: fen,
+              fenAfter: pos.play(parseUci(pos, uci)).fen,
+              scoreBefore: scoreBefore ?? Score.cp(before * sign),
+              scoreAfter: Score.cp(after * sign),
+              bestMoveUci: bestUci,
+              bestMoveSan: pos.makeSan(parseUci(pos, bestUci)).$2,
+            ),
+            replyUci: reply.split(' ').first,
+            bestLine: best.split(' '),
+            replyLine: reply.split(' '),
+          )
+          ?.text;
+    }
+
+    test('a pawn that is merely attacked is not the problem', () {
+      // The queen attacks the pawn on d3, but she is pinned to her king.
+      expect(
+        told(
+          '1n2kb1r/r2nqppp/b7/p1pp4/P7/3P1N1P/RP1NQPP1/2B1KB1R w Kk - 2 14',
+          'f3h4',
+          before: -160,
+          after: -315,
+          best: 'e2e7 f8e7 d3d4 c5c4 b2b3 b8c6 b3c4 c6b4',
+          reply: 'd7e5 e1d1 e5d3 e2e7 f8e7 f1d3 a6d3 a2a3',
+        ),
+        isNot(contains('attacked by')),
+      );
+    });
+
+    test('it says what the reply attacks when that matters', () {
+      expect(
+        told(
+          'r1bq1rk1/3nbpp1/pp5p/2pp3B/5Q2/2P2NP1/PP2PP1P/RNBR2K1 w - - 2 16',
+          'f3e1',
+          before: 354,
+          after: 119,
+          best: 'h5g4 g7g5 f4d2 d7f6 g4c8 d8c8 g1g2 f8e8',
+          reply: 'e7g5 f4f3 g5c1 d1c1 d8g5 c1d1 d7f6 c3c4',
+        ),
+        'After Ne1, Bg5 attacks your queen on f4. A better move was Bg4.',
+      );
+    });
+
+    test('a piece that falls after the better move too is no reason', () {
+      expect(
+        told(
+          '3r3B/1p1k1p1p/1P1p3n/8/1p3P2/4P1Pb/4p3/RN2K1R1 w Q - 1 29',
+          'a1a7',
+          before: 450,
+          after: 240,
+          quality: MoveQuality.mistake,
+          bestWin: 0.84,
+          playedWin: 0.71,
+          best: 'g1h1 h3g4 h1h6 d8h8 b1d2 h8e8 e3e4 e8c8',
+          reply: 'd8h8 g1h1 h3f5 b1d2 h6g4 e3e4 f5e4 d2e4',
+        ),
+        'You are still winning after Ra7, but by less. A better move was Rh1: '
+        'it attacks the bishop on h3.',
+      );
+    });
+
+    test('a queen and a pawn attacked at once count too', () {
+      expect(
+        told(
+          'rnbqkbnr/ppp1pppp/3p4/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+          'd1h5',
+          before: 60,
+          after: 80,
+          best: 'd2d4 g8f6 b1c3',
+          reply: 'g8f6 h5f3 b8c6',
+        ),
+        'After Qh5, Nf6 attacks your queen on h5 and your pawn on e4 at once. '
+        'A better move was d4.',
+      );
+    });
+
+    test('or what the better move attacks', () {
+      expect(
+        told(
+          '2q1k2r/npp1ppb1/4bnpp/8/3PP2N/NP4P1/5P1P/B2QKB1R w Kk - 5 18',
+          'd1c2',
+          before: 139,
+          after: 15,
+          best: 'd4d5 e6g4 f2f3 g6g5 h4g2 g4h5 h2h4 h5g6',
+          reply: 'e8g8 f1g2 e6h3 e1g1 h3g2 h4g2 e7e6 g2e3',
+        ),
+        'Qc2 made your position worse. '
+        'A better move was d5: it attacks the bishop on e6.',
+      );
+    });
+
+    test('a king that loses castling is a reason', () {
+      expect(
+        told(
+          'rnb2k1r/1pp1qpb1/5n2/p2Pp2p/7Q/PPN1P1P1/3PBP1R/R1B1K1N1 w Q - 0 13',
+          'e1f1',
+          before: 214,
+          after: 88,
+          best: 'a3a4 e7d7 c1a3 f8g8 g1f3 f6g4 h2h1 b8a6',
+          reply: 'c7c6 a3a4 f6d5 c3d5 e7h4 h2h4 c6d5 c1a3',
+        ),
+        'After Kf1, you can no longer castle. A better move was a4.',
+      );
+    });
+
+    test('a checkmate too far away to see is not mentioned', () {
+      final said = told(
+        '3r4/5pp1/R3k3/6p1/2q4P/2P2bP1/4N3/2K5 b - - 3 34',
+        'd8d6',
+        before: 0,
+        after: 615,
+        scoreBefore: const Score.mate(-9),
+        best: 'c4a6 e2d4 d8d4 c3d4 a6e2 d4d5 f3d5 c1b1',
+        reply: 'e2d4 c4d4 c3d4 d6a6 h4g5 a6a2 d4d5 e6d6',
+      );
+      expect(said, isNot(contains('checkmate')));
+      expect(said, contains('Qxa6'));
+    });
+  });
+
+  group('a passed pawn on its way', () {
+    test('is what a quiet pawn move is about in the endgame', () {
+      expect(
+        says('8/p7/7p/P6P/5P2/2k5/4K3/8 w - - 0 1', 'f4f5'),
+        contains('passed pawn closer to promotion'),
+      );
+    });
+
+    test('but not with an enemy pawn in front, or many pieces left', () {
+      expect(says('8/p5p1/8/P7/5P2/2k5/4K3/8 w - - 0 1', 'f4f5'), nothing);
+      expect(
+        says('r2qk3/p7/8/P7/5P2/8/8/R2QK3 w - - 0 1', 'f4f5'),
+        isNot(contains('passed pawn')),
       );
     });
   });

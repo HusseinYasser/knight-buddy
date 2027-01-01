@@ -114,23 +114,29 @@ the four tabs, and `look.dart` and `theme.dart` decide what everything looks lik
 ### From chess.com (`lib/services/chesscom_client.dart`)
 
 chess.com offers public data that anyone may read. The app asks for a player's
-list of monthly archives, then downloads the **newest two months**.
+list of monthly archives, then downloads the **newest two**. There is an archive only
+for a month with games, so after a long break they can be from long ago.
 
 - Variants (Chess960 and so on) and games without moves are skipped.
 - Each request waits at most 20 seconds. No connection, an unknown player, or too
   many requests each give a plain message.
-- The app identifies itself only as `KnightBuddy/0.1`.
+- The app identifies itself only as `KnightBuddy/1.0`.
 
 Home also asks for your ratings and your profile picture. Opening a game from
 chess.com asks for the picture and title of both players.
 
 **Looking up and connecting are different.** Loading somebody's games only shows
-them. Only **Connect** makes that account yours.
+them. **Connect** makes the app remember that username and build its profile and
+puzzles. It is not a login: the app does not check that the account is yours.
 
 ### Pasted games (`lib/screens/import_screen.dart`)
 
 You can paste any game as PGN, the standard text format for chess games. It is
 analyzed the same way, but **never counts in your profile**.
+
+Before a pasted game is read, `lib/models/pgn_moves.dart` checks every word among
+the moves. Something that is not a move, such as the Spanish `Cf3`, is refused
+with a message that names it, because skipping it would show another game.
 
 ### Inside the app
 
@@ -237,12 +243,21 @@ our own rules in the same spirit.
    what was captured, what is attacked or unprotected, checks, castling,
    development, the center.
 2. `coach/move_caption.dart` chooses what to say, most important first:
-   - a forced checkmate allowed or missed,
+   - a checkmate within four moves, allowed or missed,
    - a piece the opponent can now win,
-   - a piece left unprotected,
-   - a free piece you could have taken.
-3. If nothing concrete is found, it only says which move was better. It does not
-   invent a reason.
+   - a free piece you could have taken,
+   - what the opponent's best reply or the better move attacks, if the attacked
+     piece has to move or is taken in the engine's line,
+   - a king that can no longer castle.
+
+   In an endgame it also says when a move pushes a passed pawn.
+3. If nothing concrete is found, it only says how the game changed and which move was
+   better. It does not invent a reason.
+
+The reasons for a mistake come from one place, `coach/mistake_reason.dart` (see
+[Puzzles](#12-puzzles)). The review, the practice game, the takeaway and the puzzles
+all use it. It looks at the first seven half-moves of each engine line, because the end
+of a line is guesswork.
 
 The house rules: every claim must be true, bad moves are never praised, and no
 opening names.
@@ -307,7 +322,8 @@ only when the position proves it:
 - Pins, skewers and discovered attacks are not detected, because they could not be
   proven reliably.
 
-Your **weak spots** are simply your most common types. "Other slips" is left out
+Your **weak spots** are simply your most common types, each with a habit that helps
+where there is one. "Other slips" is left out
 unless there is nothing else.
 
 ### The takeaway of one game (`lib/learning/game_takeaway.dart`)
@@ -319,8 +335,10 @@ counts for one lesson only: a checkmate within three moves, else the pieces it l
 the pieces it could have won, within two moves. What the move played won as well does not
 count, and the same piece left hanging move after move counts once.
 
-A lesson must have happened twice, or explain the most costly move. Otherwise the coach
-gives no lesson and only shows that move. The card names the player it is for. Practice uses the same rules as every puzzle
+A lesson must have happened twice, or explain the most costly move. The move shown is the
+most costly one the lesson is about. Without a lesson, the coach says that you gave back a
+lead, or in which phase at least two thirds of three or more mistakes came, or else
+only shows the most costly move. The card names the player it is for. Practice uses the same rules as every puzzle
 from your mistakes, and only in the connected account's own chess.com games that the profile keeps.
 
 ---
@@ -379,7 +397,7 @@ Code: `lib/learning/profile_catch_up.dart`, started by
 It runs when the app opens or comes back to the front, when you connect an account,
 and when you ask for it.
 
-1. Download the last two months of games.
+1. Download the two newest monthly archives.
 2. Save every result for the win, draw and loss numbers.
 3. Look at your **newest 30** games. Pick **5** that are not in the profile, or old
    records that need updating.
@@ -434,16 +452,30 @@ the game review.
 **The explanation** (`lib/coach/mistake_reason.dart`) follows the engine's two lines,
 the one after your move and the one after the better move, until nobody can win
 anything back, and counts the pieces: "After Nc5, Rxd5 wins your queen. Qc6 moves your
-queen out of danger." If the engine's score disagrees with that count by more than 1.5
+queen out of danger." If the winning move attacks two pieces at once, or the king and a
+piece, it says so. "Avoids that" is only said when the engine's line after the better
+move does not lose the same piece. If the engine's score disagrees with that count by more than 1.5
 pawns, nothing is claimed. When the point of the better move only shows a few moves
-later, those moves are played on the board after you solve it.
+later, you play them yourself or they are shown after you solve it (see below).
 
 **Missed checkmates are an exception:** a missed checkmate in 1, 2 or 3 moves
 becomes a puzzle even if you were still winning easily afterwards.
 
-You are asked for the best move. A forced mate in up to 3 is played to the end.
+You are asked for the best move, and for more of the line, up to 3 moves of yours,
+when it has a clear end: a forced mate, a win of more than a pawn (a rook for a knight
+counts), or a new queen. The opponent's replies are played for you. Every move after
+the first must take, check or promote. Otherwise you find only the first move, because
+a quiet move in the middle is usually one of several good ones. What is not asked for
+is shown afterwards: such a line, a win of one pawn, and simply taking back at the end.
+
 If you play something else, the engine checks it, and accepts it when it is within
-5% of the best move.
+5% of the best move in that position. That solves the puzzle, on a later move too. A
+move that misses by less than 12% gets a deeper look (depth 17) before it is refused.
+A refused move that is no blunder and leaves you at least level is called a decent
+move, but it still counts as a wrong try. After 10 seconds without an answer the coach
+says so, and the try does not count against you.
+
+Each move has its own two hints: first the piece, then where it goes.
 
 ### The puzzle library (`lib/puzzles/puzzle_library.dart`)
 
@@ -478,15 +510,25 @@ a level: **Easy** (500 to 1099), **Medium** (1100 to 1599) or **Hard** (1600 to 
 
 | Clean solves in a row | Comes back after |
 |---|---|
-| Not clean | ready again at once |
+| Not clean | 4 hours |
 | 1 | 1 day |
 | 2 | 3 days |
 | 3 | 7 days |
 | 4 or more | 21 days |
 
 (After a miss, the first clean solve brings it back after 1 day.) In a session,
-puzzles that are due come first, with a new one after every two. New ones from your
-games start with your most common weak spot.
+puzzles that are due come first, with a new one after every two. **Train more** at the
+end of a session starts the next one.
+
+New ones from your games (`lib/puzzles/puzzle_queue.dart`) start with your most common
+weak spot and your newest games, but a session is not ten times the same lesson:
+
+- at most 4 of 10 new ones are about one weak spot, and it changes from puzzle to puzzle,
+- one puzzle per game,
+- of two mistakes within two moves of each other, only the costlier one.
+
+When that leaves places empty, the rules are dropped, so a few puzzles still make a
+full session.
 
 ---
 
@@ -664,14 +706,12 @@ knight is our own drawing, made by `tool/brand/knight.py`).
 - **Depth 14 is good, not perfect.** A stronger engine will sometimes disagree.
 - **No adjustment for your rating.** chess.com makes one, so the same move can be
   labeled differently there.
-- **Two months.** Games older than chess.com's last two monthly archives are not
-  downloaded.
+- **Two months.** Only the last two months in which you played are downloaded.
 - **Mistake types are cautious.** Some mistakes stay "Other slips" because no pattern
   could be proven.
 - **Coach games are not saved.** Leaving one loses it.
 - **iPhone is untested.** GitHub builds it every week, but nobody has run it on an
   iPhone, and it is not available to install.
-- **The release is signed with a debug key.** That needs fixing before publishing.
 - **The app is about 137 MB**, of which 109 MB is Stockfish's neural network.
 - **Not every piece set can be added.** Many sets in the board library are for
   non-commercial use only, which does not fit an open-source app. The six offered are

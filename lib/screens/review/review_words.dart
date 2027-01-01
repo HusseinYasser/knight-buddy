@@ -20,13 +20,13 @@ MoveCaption? captionFor(
   review: analysis.reviews[ply],
 );
 
-/// "Eval +0.34 • Best: e4 • depth 14" for a position.
+/// "Eval +0.34 • Best: e4 • depth 14" for a position, "Eval 1-0" after mate.
 String engineSummary(PositionEval? e) {
   if (e == null) return 'Waiting for the engine...';
   final best = bestMoveSan(e);
   return 'Eval ${e.score.display}'
       '${best != null ? '  •  Best: $best' : ''}'
-      '  •  depth ${e.depth}';
+      '${e.depth > 0 ? '  •  depth ${e.depth}' : ''}';
 }
 
 /// The engine's best move for [e], in SAN.

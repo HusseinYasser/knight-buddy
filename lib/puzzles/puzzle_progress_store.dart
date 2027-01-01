@@ -64,8 +64,8 @@ class MemoryPuzzleProgressStorage implements PuzzleProgressStorage {
 }
 
 /// How one puzzle has gone so far, on a five-box schedule: a puzzle that was
-/// not solved cleanly goes back to box 1 and is due again at once; each clean
-/// solve moves it up a box and pushes the next visit further away.
+/// not solved cleanly goes back to box 1 and is due again after a few hours; each
+/// clean solve moves it up a box and pushes the next visit further away.
 class PuzzleProgress {
   const PuzzleProgress({
     this.attempts = 0,
@@ -100,8 +100,16 @@ class PuzzleProgress {
 
   bool isDue(DateTime now) => !isNew && due <= now.millisecondsSinceEpoch;
 
-  /// Days until the next visit, by box (index = box).
-  static const intervalDays = [0, 0, 1, 3, 7, 21];
+  /// Time until the next visit, by box (index = box). After a miss it is long
+  /// enough that the next session does not start with the same puzzles.
+  static const intervals = [
+    Duration.zero,
+    Duration(hours: 4),
+    Duration(days: 1),
+    Duration(days: 3),
+    Duration(days: 7),
+    Duration(days: 21),
+  ];
 
   Map<String, Object?> toJson() => {
     'a': attempts,
@@ -197,7 +205,11 @@ class PuzzleProgressStore extends ChangeNotifier {
 
   /// Moves the library level after one puzzle (see [LibraryLevel]). The change
   /// is visible at once; saving happens in the background.
-  Future<void> applyLevelResult({required bool clean, required int initial}) {
+  Future<void> applyLevelResult({
+    required bool clean,
+    required int initial,
+  }) async {
+    if (!_loaded) await _ready();
     _level = levelFor(initial).after(clean: clean);
     notifyListeners();
     return _save();
@@ -209,9 +221,19 @@ class PuzzleProgressStore extends ChangeNotifier {
   /// Reads the saved progress. Safe to call again; it reads once.
   Future<void> load() => _loading ??= _load();
 
+  /// Waits for the progress shown now, also when [switchTo] is called in the
+  /// meantime: a change to one that is not read yet would overwrite it.
+  Future<void> _ready() async {
+    do {
+      await load();
+    } while (!_loaded);
+  }
+
   Future<void> _load() async {
     final generation = _generation;
     try {
+      await _writes; // what was just recorded has to be in it
+      if (generation != _generation) return;
       final raw = await _storage.read(_bucket);
       if (generation != _generation) return;
       if (raw != null) {
@@ -246,12 +268,12 @@ class PuzzleProgressStore extends ChangeNotifier {
     required bool clean,
     DateTime? now,
   }) async {
-    await load();
+    await _ready();
     final at = now ?? DateTime.now();
     final before = progressOf(id);
     final up = solved && clean;
     final box = up ? (before.box < 1 ? 2 : (before.box + 1).clamp(1, 5)) : 1;
-    final due = at.add(Duration(days: PuzzleProgress.intervalDays[box]));
+    final due = at.add(PuzzleProgress.intervals[box]);
     _progress[id] = PuzzleProgress(
       attempts: before.attempts + 1,
       solved: before.solved || solved,
@@ -291,7 +313,7 @@ class PuzzleProgressStore extends ChangeNotifier {
 
   /// Forgets everything of the current account (other accounts keep theirs).
   Future<void> clear() async {
-    await load();
+    await _ready();
     _progress.clear();
     _days.clear();
     _level = null;

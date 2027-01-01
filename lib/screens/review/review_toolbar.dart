@@ -5,8 +5,8 @@ import '../../widgets/next_flag_button.dart';
 import '../../widgets/review_navigator.dart';
 import 'review_bar.dart';
 
-/// The bar in the game: Options, a big "next mistake" button and the
-/// back/forward arrows. Long-pressing an arrow jumps to the first/last move.
+/// The bar in the game: Options, a big "next mistake" button ("Try again" when
+/// the analysis failed) and the back/forward arrows. Long-pressing an arrow jumps to the first/last move.
 class ReviewToolbar extends StatelessWidget {
   const ReviewToolbar({
     super.key,
@@ -46,6 +46,7 @@ class ReviewToolbar extends StatelessWidget {
         !isPuzzle &&
         analysis.status == AnalysisStatus.done &&
         analysis.isSettled;
+    final failed = analysis.status == AnalysisStatus.failed;
     return ReviewBar(
       children: [
         Expanded(
@@ -60,19 +61,29 @@ class ReviewToolbar extends StatelessWidget {
         Expanded(
           flex: 7,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: NextFlagButton(
               key: const Key('next-flag'),
-              label: takeaway ? 'Game takeaway' : filter.nextLabel,
-              icon: takeaway ? Icons.lightbulb_rounded : Icons.flag_rounded,
+              label: failed
+                  ? 'Try again'
+                  : takeaway
+                  ? 'Game takeaway'
+                  : filter.nextLabel,
+              icon: failed
+                  ? Icons.refresh_rounded
+                  : takeaway
+                  ? Icons.lightbulb_rounded
+                  : Icons.flag_rounded,
               counter: flagCounterText(
                 filter: filter,
                 total: flagged.length,
                 position: flagged.where((i) => i <= index).length,
                 analyzing: analysis.status == AnalysisStatus.running,
-                failed: analysis.status == AnalysisStatus.failed,
+                failed: failed,
               ),
-              onPressed: takeaway
+              onPressed: failed
+                  ? analysis.retry
+                  : takeaway
                   ? onTakeaway
                   : later.isEmpty
                   ? null

@@ -1,3 +1,4 @@
+import 'package:knight_buddy/coach/chess_facts.dart' show forkTargets;
 import 'package:knight_buddy/analysis/move_review.dart';
 import 'package:knight_buddy/engine/score.dart';
 import 'package:knight_buddy/learning/mistake_tag.dart';

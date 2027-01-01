@@ -37,7 +37,6 @@ import 'puzzle_solver_screen.dart';
 import 'review/explore_toolbar.dart';
 import 'review/line_strip.dart';
 import 'review/review_arrows.dart';
-import 'review/review_bar.dart';
 import 'review/review_coach.dart';
 import 'review/review_header.dart';
 import 'review/review_layout.dart';
@@ -60,6 +59,7 @@ class GameViewer extends StatefulWidget {
     this.profileLoader,
     this.fromChessCom = false,
     this.isPuzzle = false,
+    this.onMoved,
   });
 
   final ParsedGame game;
@@ -82,6 +82,9 @@ class GameViewer extends StatefulWidget {
   /// The moves of a puzzle, not a game: nothing about it is saved.
   final bool isPuzzle;
 
+  /// Told the half-move on the board whenever it changes.
+  final ValueChanged<int>? onMoved;
+
   @override
   State<GameViewer> createState() => _GameViewerState();
 }
@@ -92,9 +95,24 @@ class _GameViewerState extends State<GameViewer> {
 
   late Side _orientation = widget.initialOrientation;
 
+  /// The side the coach talks to and the review is about. Turning the board
+  /// does not change who the user is: that is the connected account's side, or
+  /// the side of a puzzle or of a game against the coach. In a game between
+  /// other people it is whoever is at the bottom.
+  Side get _you {
+    if (widget.isPuzzle) return widget.initialOrientation;
+    final name = _game.headers['Event'] == CoachGameController.coachEvent
+        ? CoachGameController.userName
+        : _session?.username;
+    return userSideFor(_game, username: name) ?? _orientation;
+  }
+
   GameAnalysisController? _analysis;
   AppSession? _session;
   bool _profileRecorded = false;
+
+  /// Why this game is not counted in the profile, or null.
+  String? _notRecorded;
   final _profiles = <Side, ChessComProfile>{};
 
   ReviewFilter _filter = ReviewFilter.mistakes;
@@ -113,12 +131,12 @@ class _GameViewerState extends State<GameViewer> {
 
   /// Positions (as indexes into the game) right after each flagged move, so
   /// the move strip's highlight, the panel and the board all agree on which
-  /// move is being discussed. Only the board's bottom side unless
+  /// move is being discussed. Only the moves of [_you] unless
   /// [_bothSides].
   List<int> _flagged(GameAnalysisController analysis) => [
     for (final r in analysis.reviews)
       if (r != null &&
-          (_bothSides || r.mover == _orientation) &&
+          (_bothSides || r.mover == _you) &&
           switch (_filter) {
             ReviewFilter.mistakes => r.isMistakeOrWorse,
             ReviewFilter.misses => r.isMiss,
@@ -203,24 +221,8 @@ class _GameViewerState extends State<GameViewer> {
     );
   }
 
-  /// A brief note (it floats above the buttons and leaves, so the board never
-  /// moves) saying why this game is not counted in the profile.
   void _noteNotRecorded(String why) {
-    if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        key: const Key('not-in-profile'),
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(
-          Space.lg,
-          0,
-          Space.lg,
-          reviewBarHeight + reviewBarLift + Space.sm,
-        ),
-        content: Text(why),
-      ),
-    );
+    if (mounted) setState(() => _notRecorded = why);
   }
 
   @override
@@ -237,6 +239,7 @@ class _GameViewerState extends State<GameViewer> {
     final to = i.clamp(0, _game.plies.length).toInt();
     final step = (to - _index).abs() == 1;
     setState(() => _index = to);
+    widget.onMoved?.call(to);
     _syncBoard(animate: step);
   }
 
@@ -412,18 +415,26 @@ class _GameViewerState extends State<GameViewer> {
           slot: reviewEvalHeight,
         ),
       ),
-      coach: ex != null
-          ? ExploreCoach(controller: ex, you: _orientation)
+      coach: (height) => ex != null
+          ? ExploreCoach(controller: ex, you: _you, height: height)
           : ReviewCoach(
+              height: height,
               game: _game,
               analysis: analysis,
               index: _index,
-              you: _orientation,
+              you: _you,
               isPuzzle: widget.isPuzzle,
+              note: _notRecorded,
             ),
-      top: _player(_orientation.opposite, const Key('card-top'), captured),
+      top: (height) => _player(
+        _orientation.opposite,
+        const Key('card-top'),
+        captured,
+        height,
+      ),
       board: (size) => _boardAt(size, eval, review),
-      bottom: _player(_orientation, const Key('card-bottom'), captured),
+      bottom: (height) =>
+          _player(_orientation, const Key('card-bottom'), captured, height),
       status: ex != null
           ? ExploreStatusLine(controller: ex)
           : AnalysisStatusLine(controller: analysis),
@@ -477,40 +488,44 @@ class _GameViewerState extends State<GameViewer> {
   }
 
   /// One player's row. Its height is fixed, so it never moves the board.
-  Widget _player(Side side, Key key, CapturedPieces captured) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-    child: SizedBox(
-      height: PlayerCard.height,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: PlayerCard(
-          key: key,
-          captured: CapturedPiecesRow(
-            pieces: captured.capturedBy(side),
-            pieceColor: side.opposite,
-            advantage: captured.advantageOf(side),
+  Widget _player(Side side, Key key, CapturedPieces captured, double height) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+        child: SizedBox(
+          height: height,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: PlayerCard(
+              key: key,
+              height: height,
+              captured: CapturedPiecesRow(
+                pieces: captured.capturedBy(side),
+                pieceColor: side.opposite,
+                advantage: captured.advantageOf(side),
+              ),
+              name: _nameOf(side),
+              rating: side == Side.white
+                  ? _game.whiteRating
+                  : _game.blackRating,
+              title:
+                  _profiles[side]?.title ??
+                  (side == Side.white ? _game.whiteTitle : _game.blackTitle),
+              avatarUrl: _profiles[side]?.avatarUrl,
+            ),
           ),
-          name: _nameOf(side),
-          rating: side == Side.white ? _game.whiteRating : _game.blackRating,
-          title:
-              _profiles[side]?.title ??
-              (side == Side.white ? _game.whiteTitle : _game.blackTitle),
-          avatarUrl: _profiles[side]?.avatarUrl,
         ),
-      ),
-    ),
-  );
+      );
 
-  /// The coach's lesson from the game, for the side at the bottom.
+  /// The coach's lesson from the game, for [_you].
   void _openTakeaway(GameAnalysisController analysis) {
-    final side = _orientation;
+    final side = _you;
     final profile = buildGameProfile(
       game: _game,
       evals: analysis.evals,
       user: side,
     );
     final takeaway = GameTakeaway.of(profile);
-    final costliest = takeaway.costliest;
+    final example = takeaway.example;
     // Puzzles keep a schedule, so they are only made from the connected
     // account's own games, the ones that count in the profile.
     final own =
@@ -527,20 +542,15 @@ class _GameViewerState extends State<GameViewer> {
         takeaway: takeaway,
         mover: side,
         player: _nameOf(side),
-        costliestLabel: costliest == null ? null : _game.labelOf(costliest.ply),
-        costliestText: costliest == null
+        moveLabel: example == null ? null : _game.labelOf(example.ply),
+        moveText: example == null
             ? null
-            : captionFor(
-                _game,
-                analysis,
-                ply: costliest.ply,
-                you: _orientation,
-              )?.text,
-        onShowMove: costliest == null
+            : captionFor(_game, analysis, ply: example.ply, you: side)?.text,
+        onShowMove: example == null
             ? null
             : () {
                 Navigator.of(sheetContext).pop();
-                _goTo(costliest.ply);
+                _goTo(example.ply);
               },
         puzzles: puzzles.length,
         onPractice: puzzles.isEmpty
@@ -570,6 +580,7 @@ class _GameViewerState extends State<GameViewer> {
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) => ReviewOptions(
           engineSummary: engineSummary(analysis.evals[_index]),
+          note: _notRecorded,
           filter: _filter,
           bothSides: _bothSides,
           onPrevious: _flagged(analysis).where((i) => i < _index).isEmpty

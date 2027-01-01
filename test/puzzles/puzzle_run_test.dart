@@ -3,6 +3,8 @@ import 'package:knight_buddy/puzzles/puzzle_run.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'puzzles_support.dart' show ladder;
+
 const _ladder = '7k/8/8/8/8/8/R7/1R4K1 w - - 0 1';
 const _backRank = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1';
 
@@ -126,6 +128,23 @@ void main() {
   });
 
   group('help', () {
+    test('every move gets its own hints, and one is never clean', () {
+      final run = PuzzleRun(ladder());
+      expect(run.nextHint(), 1);
+      run.play(NormalMove.fromUci('b1b7'));
+      run.playReply();
+      expect(run.nextHint(), 1, reason: 'the piece first, not the answer');
+      run.play(NormalMove.fromUci('a2a8'));
+      expect(run.solved, isTrue);
+      expect(run.clean, isFalse);
+
+      final early = PuzzleRun(ladder())..nextHint();
+      early.play(NormalMove.fromUci('b1b7'));
+      early.playReply();
+      early.play(NormalMove.fromUci('a2a8'));
+      expect(early.clean, isFalse);
+    });
+
     test('hints go from the piece to the move, and stay there', () {
       final run = PuzzleRun(puzzle(_backRank, ['a1a8']));
       expect(run.clean, isTrue);

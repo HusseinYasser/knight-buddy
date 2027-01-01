@@ -15,9 +15,10 @@ import '../look.dart';
 /// The coach talking: the coach's face on the left and a speech bubble on the
 /// right.
 ///
-/// It always takes the same [height], whatever is said, so the board never
-/// moves. The bubble shows the verdict and at most two lines; tapping it opens
-/// the full explanation.
+/// It always takes the same height, whatever is said, so the board never
+/// moves. The bubble grows with the message inside that height, and a long
+/// message gets slightly smaller letters. If it still does not fit, "More"
+/// says so; tapping the bubble opens the full explanation.
 class CoachDialogue extends StatelessWidget {
   const CoachDialogue({
     super.key,
@@ -28,19 +29,48 @@ class CoachDialogue extends StatelessWidget {
     required this.caption,
     this.yourMove = true,
     this.mover = Side.white,
+    this.height,
   });
 
-  static const height = 58.0;
+  /// The least height: room for the headline and two lines.
+  static double minHeightFor(BuildContext context) =>
+      (_avatar + (_title + 2 * 12 * 1.3) * math.max(0, _scaleOf(context) - 1))
+          .roundToDouble();
 
-  /// The height at the phone's text size: room for the headline and two lines.
-  /// The same for every move, so the board stays put.
-  static double heightFor(BuildContext context) {
-    const lines = 13 * 1.2 + 2 * 12 * 1.3;
-    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
-    return height + lines * math.max(0, scale - 1);
+  /// The height in which every message fits on a phone: room for the headline
+  /// and four lines of small letters.
+  static double fullHeightFor(BuildContext context) {
+    final scale = _scaleOf(context);
+    return _aroundBody(scale) + 4 * _lineHeight(_small, _tight, scale);
   }
 
-  static const _avatar = height;
+  /// What the bubble needs besides the message: its edges and the headline.
+  static double _aroundBody(double scale) =>
+      2 * _edge + 1 + (_title * scale).ceilToDouble();
+
+  /// A line of text takes whole pixels.
+  static double _lineHeight(double size, double line, double scale) =>
+      (size * line * scale).ceilToDouble();
+
+  static double _scaleOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(12) / 12;
+
+  static const _avatar = 58.0;
+
+  /// The headline's line.
+  static const _title = 13 * 1.2;
+
+  /// The smallest letters at the normal text size, and how close their lines
+  /// are.
+  static const _small = 11.0;
+  static const _tight = 1.2;
+
+  /// Between the bubble's edge and the text.
+  static const _edge = 2.0;
+
+  /// The height to stay in, whatever is said; [fullHeightFor] when null.
+  final double? height;
+
   static Color get bubbleColor => look.bubble;
   static Color get ink => look.bubbleInk;
   static Color get mutedInk => look.bubbleInk.withValues(alpha: 0.72);
@@ -130,6 +160,38 @@ class CoachDialogue extends StatelessWidget {
       ? "The engine's top choice."
       : "Just as good as the engine's choice, $bestSan.";
 
+  /// The largest letters with which the message fits in [height], and in how
+  /// many lines. With larger text on the phone the letters may shrink more:
+  /// they stay larger than normal.
+  ({double size, double line, int? lines, bool cut}) _fit(
+    TextStyle style,
+    TextScaler scaler, {
+    required double width,
+    required double height,
+  }) {
+    final scale = scaler.scale(12) / 12;
+    final smallest = scale > 1.15 ? _small - 1 : _small;
+    var room = 1;
+    for (final (size, line) in [
+      (12.0, 1.3),
+      (11.5, 1.25),
+      (_small, _tight),
+      if (smallest < _small) (smallest, _tight),
+    ]) {
+      room = math.max(1, height ~/ _lineHeight(size, line, scale));
+      final needed = SanText.heightOf(
+        _body,
+        style: style.copyWith(fontSize: size, height: line),
+        scaler: scaler,
+        maxWidth: width,
+      );
+      if (needed <= height) {
+        return (size: size, line: line, lines: null, cut: false);
+      }
+    }
+    return (size: smallest, line: _tight, lines: room, cut: true);
+  }
+
   bool get _hasMore => review != null || caption != null;
 
   void _openDetails(BuildContext context) {
@@ -218,8 +280,15 @@ class CoachDialogue extends StatelessWidget {
     final theme = Theme.of(context);
     final r = review;
     final headline = _headline;
+    final scale = _scaleOf(context);
+    final slot = height ?? fullHeightFor(context);
+    final bodyStyle = DefaultTextStyle.of(context).style
+        .merge(theme.textTheme.bodyMedium?.copyWith(color: ink));
 
-    final bubbleContent = Column(
+    Widget bubbleContent(
+      ({double size, double line, int? lines, bool cut}) fit,
+    ) => Column(
+      mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -263,6 +332,21 @@ class CoachDialogue extends StatelessWidget {
                   ),
                 ),
               ),
+            if (fit.cut && r != null)
+              Padding(
+                padding: const EdgeInsets.only(left: Space.sm),
+                child: Text(
+                  'More',
+                  key: const Key('coach-more'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: look.info,
+                    fontSize: Type.caption,
+                    fontWeight: FontWeight.w800,
+                    decoration: TextDecoration.underline,
+                    decorationColor: look.info,
+                  ),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 1),
@@ -272,13 +356,9 @@ class CoachDialogue extends StatelessWidget {
           textKey: caption != null
               ? const Key('move-caption')
               : (r == null ? const Key('coach-hint') : null),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: ink,
-            fontSize: 12,
-            height: 1.3,
-          ),
+          maxLines: fit.lines,
+          overflow: fit.cut ? TextOverflow.ellipsis : null,
+          style: bodyStyle.copyWith(fontSize: fit.size, height: fit.line),
         ),
       ],
     );
@@ -288,17 +368,26 @@ class CoachDialogue extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           CoachBubblePainter.tailWidth + Space.md,
-          Space.xs,
+          _edge,
           Space.md,
-          Space.xs,
+          _edge,
         ),
-        child: bubbleContent,
+        child: LayoutBuilder(
+          builder: (context, constraints) => bubbleContent(
+            _fit(
+              bodyStyle,
+              MediaQuery.textScalerOf(context),
+              width: constraints.maxWidth,
+              height: slot - _aroundBody(scale),
+            ),
+          ),
+        ),
       ),
     );
 
     return SizedBox(
       key: const Key('coach-card'),
-      height: heightFor(context),
+      height: slot,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.lg),
         child: Row(
@@ -319,7 +408,12 @@ class CoachDialogue extends StatelessWidget {
                   onTap: _hasMore && r != null
                       ? () => _openDetails(context)
                       : null,
-                  child: bubble,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: math.min(slot, minHeightFor(context)),
+                    ),
+                    child: bubble,
+                  ),
                 ),
               ),
             ),

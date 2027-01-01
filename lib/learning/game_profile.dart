@@ -41,6 +41,10 @@ class FlaggedMove {
   /// 1-based half-move number.
   final int ply;
   final String fenBefore;
+
+  /// The number of the move, as written in the game.
+  int get moveNumber =>
+      int.tryParse(fenBefore.split(' ').last) ?? (ply + 1) ~/ 2;
   final String playedUci;
   final String? bestUci;
 
@@ -81,7 +85,7 @@ class FlaggedMove {
   }
 
   /// Longest engine line that is kept.
-  static const maxPv = 7;
+  static const maxPv = MistakeReason.maxLine;
 
   /// Centipawns lost versus the best move, from the user's side (mates count
   /// as 1000).

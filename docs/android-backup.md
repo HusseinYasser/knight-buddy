@@ -13,7 +13,9 @@ file:
 | The last game opened, the last rapid rating, the piece set, the engine replies switch | shared preferences |
 
 Not backed up, on purpose: caches, image files and the engine's files. They are
-rebuilt by the app, and leaving them out keeps the backup a few kilobytes.
+rebuilt by the app, and leaving them out keeps the backup small. Its size
+depends on how much you use the app: a profile keeps up to 200 games, with the moves
+of those that had a mistake to learn from, and each account has its own.
 Android skips an app's backup entirely above 25 MB, which the data folder could
 reach without these rules.
 

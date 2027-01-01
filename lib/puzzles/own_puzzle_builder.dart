@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart';
 
+import '../coach/mistake_reason.dart' show LineOutcome;
 import '../coach/san_line.dart' show parseUciMove;
 import '../learning/game_profile.dart';
 import '../learning/mistake_tag.dart';
@@ -52,6 +53,11 @@ abstract final class PuzzleRules {
 
   /// The longest forced mate that is played out move by move.
   static const maxMateMoves = GameProfile.maxMissedMate;
+
+  /// Which wins are played out move by move: more than a pawn (a rook for a
+  /// knight counts), or a new queen. Winning one pawn teaches less.
+  static bool isWorthPlayingOut(LineOutcome win) =>
+      win.net >= 2 || win.newQueens > 0;
 }
 
 /// Decides whether [m] makes a good puzzle, and says why not if it does not.
@@ -138,15 +144,16 @@ List<Puzzle> ownPuzzles(Iterable<GameProfile> games) {
   ];
 }
 
-/// The engine's move, extended into the whole line only when it is a forced
-/// mate of at most [PuzzleRules.maxMateMoves] moves that replays legally and
-/// ends in checkmate. Anything else is a single move: after the first move the
-/// alternatives are too often just as good for "not that one" to be fair.
+/// The engine's move, extended when the line has a clear end: a forced mate of
+/// at most [PuzzleRules.maxMateMoves] moves that replays legally and ends in
+/// checkmate, or pieces won or a pawn promoted for good (see [_winningLine]).
+/// Anything else is a single move: without such an end the alternatives are
+/// too often just as good for "not that one" to be fair.
 List<String> _solutionFor(FlaggedMove m) {
   final best = m.bestUci!;
   final mate = m.mateIn;
-  if (mate == null ||
-      mate > PuzzleRules.maxMateMoves ||
+  if (mate == null) return _winningLine(m);
+  if (mate > PuzzleRules.maxMateMoves ||
       m.pv.length < 2 * mate - 1 ||
       m.pv.first != best) {
     return [best];
@@ -163,4 +170,57 @@ List<String> _solutionFor(FlaggedMove m) {
   } on Object {
     return [best];
   }
+}
+
+/// The engine's line up to the user's last move that is needed to win
+/// something, at most three of theirs (see [MistakeReason.followUp]). When the
+/// win is only safe after one more reply, that reply is shown, not asked for.
+///
+/// Not every win is played out (see [PuzzleRules.isWorthPlayingOut]). Taking
+/// back at the end is shown too: there is nothing to find. The user's later
+/// moves must all take, check or promote, because a quiet move in the middle is
+/// one of many that would do.
+List<String> _winningLine(FlaggedMove m) =>
+    _winningLines[m] ??= _findWinningLine(m);
+
+/// Worked out once for each mistake: the screens ask for every puzzle again
+/// whenever they are drawn.
+final _winningLines = Expando<List<String>>();
+
+List<String> _findWinningLine(FlaggedMove m) {
+  final best = m.bestUci!;
+  final reason = m.reason;
+  final win = reason?.wins;
+  if (win == null || m.pv.firstOrNull != best) return [best];
+  if (!PuzzleRules.isWorthPlayingOut(win)) return [best];
+
+  final line = <({String uci, bool takes, bool forces, Square to})>[];
+  Position pos = Chess.fromSetup(Setup.parseFen(m.fenBefore));
+  for (final uci in [best, ...reason!.followUp]) {
+    final move = parseUciMove(pos, uci);
+    if (move is! NormalMove) return [best];
+    final pieces = pos.board.occupied.size;
+    pos = pos.play(move);
+    final takes = pos.board.occupied.size < pieces;
+    line.add((
+      uci: uci,
+      takes: takes,
+      forces: takes || pos.isCheck || move.promotion != null,
+      to: move.to,
+    ));
+  }
+  // The opponent's last reply only settles the win.
+  if (line.length.isEven) line.removeLast();
+  bool takesBack(int i) =>
+      line[i].takes &&
+      line[i - 1].takes &&
+      line[i].to == line[i - 1].to &&
+      line[i].uci.length == 4;
+  while (line.length > 1 && takesBack(line.length - 1)) {
+    line.length -= 2;
+  }
+  for (var i = 2; i < line.length; i += 2) {
+    if (!line[i].forces) return [best];
+  }
+  return [for (final m in line) m.uci];
 }

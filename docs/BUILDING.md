@@ -49,7 +49,8 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
   nearly all phones of recent years, **armeabi-v7a** for old ones and **x86_64**
   for emulators.
 - `-r` updates the app and keeps its data.
-- An app you built is signed with your own key. It cannot update one from the
+- An app you built is signed with the debug key that Android's tools made on your
+  computer. It cannot update one from the
   Releases page, or the other way round. Android then asks you to uninstall
   first, which deletes the app's data.
 

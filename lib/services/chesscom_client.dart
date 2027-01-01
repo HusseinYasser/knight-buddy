@@ -24,7 +24,7 @@ class ChessComClient {
 
   static const _host = 'api.chess.com';
   // chess.com asks API clients to identify themselves. Generic on purpose.
-  static const _headers = {'User-Agent': 'KnightBuddy/0.1'};
+  static const _headers = {'User-Agent': 'KnightBuddy/1.0'};
 
   static const _unexpected = ChessComException(
     'Unexpected response from chess.com',
@@ -134,6 +134,11 @@ class ChessComClient {
     if (res.statusCode == 404) throw ChessComException(notFound);
     if (res.statusCode == 429) {
       throw const ChessComException('Too many requests. Try again shortly.');
+    }
+    if (res.statusCode >= 500) {
+      throw const ChessComException(
+        "chess.com isn't answering right now. Try again in a while.",
+      );
     }
     if (res.statusCode != 200) {
       throw ChessComException('chess.com error (HTTP ${res.statusCode})');

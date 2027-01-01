@@ -33,11 +33,14 @@ class ReviewLayout extends StatelessWidget {
   /// The strip of moves.
   final Widget moves;
   final Widget evalBar;
-  final Widget coach;
+
+  /// Builds the coach at the height it is given, the same for every move.
+  final Widget Function(double height) coach;
 
   /// The player above the board, and the one below.
-  final Widget top;
-  final Widget bottom;
+  /// They are built at the height they are given.
+  final Widget Function(double height) top;
+  final Widget Function(double height) bottom;
 
   /// Builds the board at the size it is given.
   final Widget Function(double size) board;
@@ -50,15 +53,14 @@ class ReviewLayout extends StatelessWidget {
   /// what is between them as it is, so the board can slide the first move.
   static const _middle = ValueKey('review-middle');
 
-  /// The parts of the upright layout whose size never changes. What is left
-  /// over is shared between the board and the gaps.
+  /// The parts of the upright layout at their usual size. What is left over is
+  /// shared between the board and the gaps.
   static double _fixed(BuildContext context) =>
       MoveStrip.height +
       Space.xs +
       reviewEvalHeight +
-      CoachDialogue.heightFor(context) +
-      PlayerCard.height +
-      PlayerCard.height +
+      CoachDialogue.minHeightFor(context) +
+      2 * PlayerCard.avatarHeight +
       reviewBarHeight +
       reviewBarLift +
       MediaQuery.paddingOf(context).bottom;
@@ -79,7 +81,7 @@ class ReviewLayout extends StatelessWidget {
     final boardSize = math.max(
       100.0,
       math.min(
-        constraints.maxHeight - bar - 2 * PlayerCard.height,
+        constraints.maxHeight - bar - 2 * PlayerCard.avatarHeight,
         constraints.maxWidth * 0.55,
       ),
     );
@@ -91,9 +93,9 @@ class ReviewLayout extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              top,
+              top(PlayerCard.avatarHeight),
               board(boardSize),
-              bottom,
+              bottom(PlayerCard.avatarHeight),
               SizedBox(height: bar),
             ],
           ),
@@ -111,7 +113,7 @@ class ReviewLayout extends StatelessWidget {
                       const SizedBox(height: Space.md),
                       evalBar,
                       const SizedBox(height: Space.md),
-                      coach,
+                      coach(CoachDialogue.fullHeightFor(context)),
                       status,
                     ],
                   ),
@@ -130,13 +132,31 @@ class ReviewLayout extends StatelessWidget {
     // is too short for that. The move list is pinned at the top and
     // the toolbar at the bottom; if the screen is still too short,
     // the part in between scrolls.
-    final metrics = computeViewerMetrics(
+    ViewerMetrics metrics(double fixed) => computeViewerMetrics(
       width: constraints.maxWidth,
       height: constraints.maxHeight,
-      fixed: _fixed(context),
+      fixed: fixed,
     );
-    final boardSize = metrics.board;
-    final gaps = metrics.gaps;
+    final fixed = _fixed(context);
+    final boardSize = metrics(fixed).board;
+    // The coach gets the room for a long message from the gaps, and where they
+    // are at their smallest from the players' rows. Never from the board.
+    final wanted =
+        CoachDialogue.fullHeightFor(context) -
+        CoachDialogue.minHeightFor(context);
+    final spare = math.max(
+      0.0,
+      constraints.maxHeight - fixed - boardSize - minViewerGaps.total,
+    );
+    final fromGaps = math.min(wanted, spare).floorToDouble();
+    final fromRows = math
+        .min(
+          (wanted - fromGaps) / 2,
+          PlayerCard.avatarHeight - PlayerCard.minHeightFor(context),
+        )
+        .floorToDouble();
+    final row = PlayerCard.avatarHeight - fromRows;
+    final gaps = metrics(fixed + fromGaps).gaps;
     return Column(
       children: [
         moves,
@@ -149,13 +169,15 @@ class ReviewLayout extends StatelessWidget {
                 const SizedBox(height: Space.xs),
                 evalBar,
                 SizedBox(height: gaps.evalCoach),
-                coach,
+                coach(
+                  CoachDialogue.minHeightFor(context) + fromGaps + 2 * fromRows,
+                ),
                 SizedBox(height: gaps.coachRow),
-                top,
+                top(row),
                 SizedBox(height: gaps.rowBoard),
                 Center(child: board(boardSize)),
                 SizedBox(height: gaps.rowBoard),
-                bottom,
+                bottom(row),
                 // The engine's progress lives in the gap
                 // above the footer, so it never moves the
                 // board.

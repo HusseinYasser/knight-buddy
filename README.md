@@ -42,7 +42,7 @@ them back as puzzles until they stick.
 | [See your ratings and games](#connect-your-chesscom-account) | **Home**, **Connect chess.com** |
 | [Find out what went wrong in a game](#review-a-game) | **Home** or **Games**, tap a game |
 | [Try a different move](#try-your-own-moves) | Any open game, move a piece |
-| [Look at a game from somewhere else](#look-at-any-other-game) | **Home**, **Analyze a game!** |
+| [Look at a game from somewhere else](#look-at-any-other-game) | **Games**, **Paste a game** |
 | [Practice your own mistakes](#practice-your-own-mistakes) | **Home**, **Practice your mistakes** |
 | [Practice a theme, such as forks](#practice-by-theme) | **Puzzles**, **Browse by theme** |
 | [Play a game against the coach](#play-against-the-coach) | **Home**, **Fight the coach** |
@@ -55,9 +55,6 @@ There is no sign-up, there are no ads, and nothing tracks you.
 that version has never been tried on a real phone and is not available.
 
 ## Install it
-
-> **Coming with the first release.** There is nothing to download yet. These
-> steps will work once the first version is on the Releases page.
 
 You need Android 7.0 or newer and a 64-bit phone, which nearly all phones of
 recent years are.
@@ -75,7 +72,12 @@ recent years are.
 
 **To update**, download the newer file and open it the same way. Do not
 uninstall the old version first: installing over it keeps your data. The app
-does not look for updates by itself.
+does not look for updates by itself. On GitHub, **Watch**, **Custom**, **Releases**
+sends you an email when there is a new version.
+
+**To check that a file is really ours**, run `apksigner verify --print-certs` on it.
+The SHA-256 digest must be the one in
+[docs/release-certificate.txt](docs/release-certificate.txt).
 
 ## How to use it
 
@@ -87,7 +89,7 @@ The bar at the bottom has four tabs: **Home**, **Games**, **Puzzles** and
 1. On **Home**, type your chess.com username and tap **Connect**. The app never
    asks for your password.
 2. Your Rapid, Blitz and Bullet ratings and your recent games appear on Home.
-   The **Games** tab has all your games of the last two months.
+   The **Games** tab has the games of the last two months in which you played.
 
 While the app is open, it looks through your newest games in the background: a
 few at a time and at most 15 a day, to spare your battery. That fills your
@@ -104,8 +106,8 @@ does not change your account or your profile.
    **Forward** to go through all of them.
 3. Read what the coach says about the move. Tap her message if there is more to
    read.
-4. After the last mistake, tap **Game takeaway**: one lesson from the game, the
-   move that cost you the most, and, in your own chess.com games, puzzles from
+4. After the last mistake, tap **Game takeaway**: one lesson from the game, a
+   move that shows it, and, in your own chess.com games, puzzles from
    that game.
 
 The board shows an arrow for the best move, and the bar shows who is ahead.
@@ -138,7 +140,8 @@ mistakes, to look at one side only, or to change the pieces.
 
 You do not need a chess.com account for this.
 
-1. On **Home**, tap **Analyze a game!**
+1. Open **Games** and tap **Paste a game**. (With no account connected, **Home**,
+   **Analyze a game!** leads there too.)
 2. Paste the game as text (called PGN, which most chess sites and apps can copy
    or export), or tap **Sample game**.
 3. Tap **Analyze**.
@@ -152,8 +155,9 @@ themselves.
 
 1. On **Home**, tap **Practice your mistakes**. You can also open **Puzzles** and
    tap **Train now**.
-2. Find the better move and play it on the board. Stuck? Tap **Hint**, or **Show
-   solution**.
+2. Find the better move and play it on the board. When it wins a piece or
+   more a few moves later, you play up to three moves, and the line above the
+   board says how many. Stuck? Tap **Hint**, or **Show solution**.
 3. Afterwards, use the arrows under the board to go through the moves again, or
    tap **Analyze** to try other ideas.
 
@@ -190,7 +194,7 @@ in your profile.
 Open **More**, then **Your profile**. It shows:
 
 - **Top weak spots:** the kinds of mistakes you make most, such as leaving pieces
-  unprotected.
+  unprotected. Tap **Practice this** for puzzles on one of them.
 - **By phase of the game:** whether they happen early, in the middle or at the
   end.
 - **Recent trend:** whether you make fewer big mistakes than before.

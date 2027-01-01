@@ -142,7 +142,7 @@ void main() {
       for (final text in [
         'After Nc5, Bxd5 wins a piece. Nb6 avoids that.',
         'After d6, Bg5 wins a piece. Nh6 avoids that.',
-        'That works too. After Nc5, Bxd5 wins a piece.',
+        'It was equal. After Nc5, Bxd5 wins a piece.',
         'This allows Bxd5, which takes your pawn. A better move was Nb6.',
         'This lets you play Bxd5, taking a pawn. A better move was Nb6.',
         'This lets your opponent play Bxd5. A better move was Nb6.',
@@ -197,6 +197,48 @@ void main() {
       }
     });
 
+    testWidgets('a full stop after a move never starts a line', (t) async {
+      await t.pumpWidget(
+        host(const SanText('The pick was Qxg7. Then e8=Q, or (Nf3) wins.')),
+      );
+      // It is in the same unit as the move.
+      for (final part in ['xg7.', ',', 'f3)']) {
+        expect(find.text(part), findsOneWidget);
+      }
+      final text = t.widget<RichText>(
+        find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText().contains('pick'),
+        ),
+      );
+      expect(
+        text.text.toPlainText(),
+        'The pick was \uFFFC Then \uFFFC or (\uFFFC wins.',
+      );
+    });
+
+    testWidgets('a move at the end keeps to the number of lines', (t) async {
+      for (final text in ['Good is Nf3, and Qxg7.', 'Good is Nf3 and Qxg7']) {
+        for (var width = 60.0; width < 200; width += 5) {
+          await t.pumpWidget(
+            host(
+              SanText(
+                text,
+                textKey: const Key('k'),
+                maxLines: 2,
+                style: const TextStyle(fontSize: 12, height: 1.3),
+              ),
+              width: width,
+            ),
+          );
+          expect(
+            t.getSize(find.byKey(const Key('k'))).height,
+            lessThanOrEqualTo(32),
+            reason: '$text at $width',
+          );
+        }
+      }
+    });
+
     testWidgets('no overflow in a narrow bubble with a long line', (t) async {
       await t.pumpWidget(
         host(
@@ -215,6 +257,27 @@ void main() {
       await t.pumpWidget(host(const SanText('Nd3 wins', textKey: Key('k'))));
       expect(plainOf(t.widget<Text>(find.byKey(const Key('k')))), 'Nd3 wins');
     });
+  });
+
+  testWidgets('the move the coach says it can play has its own color', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: SanText(
+          'Good. Now I can play Bc4: it attacks your pawn.',
+          mover: Side.white,
+        ),
+      ),
+    );
+    final icon = t.widget<Image>(
+      find.descendant(
+        of: find.byKey(const Key('san-icon-B')),
+        matching: find.byType(Image),
+        matchRoot: true,
+      ),
+    );
+    expect('${icon.image}', contains('bB'));
   });
 }
 

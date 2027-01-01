@@ -1,6 +1,8 @@
 import 'package:dartchess/dartchess.dart';
 
 import '../analysis/move_review.dart';
+import '../coach/san_line.dart' show parseUciMove;
+import '../engine/score.dart';
 import '../learning/game_profile.dart' show FlaggedMove;
 import '../learning/mistake_tag.dart';
 
@@ -100,9 +102,29 @@ class Puzzle {
   String? get playedSan =>
       playedUci == null ? null : sanForUci(fen, playedUci!);
 
+  /// Whether [move] in [position] is the move that was played in the game. True
+  /// for the puzzle's own position only, and for castling however it is given.
+  bool isMoveFromGame(Position position, Move move) {
+    final played = playedUci;
+    if (played == null) return false;
+    if (position.fen != Chess.fromSetup(Setup.parseFen(fen)).fen) return false;
+    final here = move is NormalMove ? position.normalizeMove(move) : move;
+    return here == parseUciMove(position, played);
+  }
+
+  /// A miss that left the user clearly worse is called the error it is, as in
+  /// the game review (see [MoveReview.mark]).
+  bool get _threwItAway {
+    final m = mistake;
+    final before = m?.evalBeforeCp;
+    if (m == null || before == null) return false;
+    final after = Score.cp(before).winProbabilityFor(Side.white) - m.winLoss;
+    return after < ReviewThresholds.stillInTheGame;
+  }
+
   /// What went wrong in the game, for the "From your game" line.
   String? get verdict {
-    if (isMiss) return 'miss';
+    if (isMiss && !_threwItAway) return 'miss';
     return switch (quality) {
       MoveQuality.blunder => 'blunder',
       MoveQuality.mistake => 'mistake',

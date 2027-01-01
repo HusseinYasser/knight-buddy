@@ -17,6 +17,8 @@ class ReviewCoach extends StatelessWidget {
     required this.index,
     required this.you,
     required this.isPuzzle,
+    this.note,
+    this.height,
   });
 
   final ParsedGame game;
@@ -25,18 +27,29 @@ class ReviewCoach extends StatelessWidget {
   /// The half-move on the board (0 = the start position).
   final int index;
 
-  /// The side at the bottom of the board, the one the coach talks to.
+  /// The side the coach talks to, whichever way the board is turned.
   final Side you;
   final bool isPuzzle;
+
+  /// Something to know about the game, said at its start: why it is not in the
+  /// profile.
+  final String? note;
+
+  /// See [CoachDialogue.height].
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final review = index > 0 ? analysis.reviews[index] : null;
     return CoachDialogue(
+      height: height,
       moveLabel: index == 0 ? 'Start position' : game.labelOf(index),
       hint: isPuzzle
           ? 'Step through with the arrows, or move any piece to try an idea.'
-          : 'Step through the game with the arrows, or tap a move above.',
+          : [
+              'Step through the game with the arrows, or tap a move above.',
+              ?note,
+            ].join(' '),
       review: review,
       bestSan: review == null
           ? null
@@ -53,10 +66,18 @@ class ReviewCoach extends StatelessWidget {
 /// The coach in a line: the verdict on the move tried, or what to do at its
 /// start, or how the line ended.
 class ExploreCoach extends StatelessWidget {
-  const ExploreCoach({super.key, required this.controller, required this.you});
+  const ExploreCoach({
+    super.key,
+    required this.controller,
+    required this.you,
+    this.height,
+  });
 
   final ExploreController controller;
   final Side you;
+
+  /// See [CoachDialogue.height].
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +98,7 @@ class ExploreCoach extends StatelessWidget {
     final before = p == null ? null : ex.lineEvals[ex.ply - 1];
     final byEngine = ex.cursor > 0 && ex.line[ex.cursor - 1].byEngine;
     return CoachDialogue(
+      height: height,
       moveLabel: p == null
           ? 'Your line'
           : byEngine

@@ -76,7 +76,7 @@ class RecentGames extends StatelessWidget {
           shape: look.cardShape,
         ),
         child: Text(
-          'No games in the last two months. Play one and it will show up here.',
+          'No recent games found. Play one and it will show up here.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(color: Palette.textMuted),
         ),
