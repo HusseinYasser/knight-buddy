@@ -1,0 +1,25 @@
+name: The coach said something wrong
+description: An explanation, a move rating, a takeaway or a puzzle that is wrong or hard to understand.
+labels: [bug, coach]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Replace the players' names in the game if you do not want to share them.
+  - type: textarea
+    id: said
+    attributes:
+      label: What did the coach say?
+      description: Copy the message or add a screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong or unclear about it?
+    validations:
+      required: true
+  - type: textarea
+    id: game
+    attributes:
+      label: The game (PGN) and the move number
+      description: On chess.com, open the game, tap Share and copy the PGN. For a puzzle, a screenshot of the board is enough.
