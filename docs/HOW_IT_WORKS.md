@@ -454,14 +454,26 @@ queen out of danger." If the winning move attacks two pieces at once, or the kin
 piece, it says so. "Avoids that" is only said when the engine's line after the better
 move does not lose the same piece. If the engine's score disagrees with that count by more than 1.5
 pawns, nothing is claimed. When the point of the better move only shows a few moves
-later, those moves are played on the board after you solve it.
+later, you play them yourself or they are shown after you solve it (see below).
 
 **Missed checkmates are an exception:** a missed checkmate in 1, 2 or 3 moves
 becomes a puzzle even if you were still winning easily afterwards.
 
-You are asked for the best move. A forced mate in up to 3 is played to the end.
+You are asked for the best move, and for more of the line, up to 3 moves of yours,
+when it has a clear end: a forced mate, a win of more than a pawn (a rook for a knight
+counts), or a new queen. The opponent's replies are played for you. Every move after
+the first must take, check or promote. Otherwise you find only the first move, because
+a quiet move in the middle is usually one of several good ones. What is not asked for
+is shown afterwards: such a line, a win of one pawn, and simply taking back at the end.
+
 If you play something else, the engine checks it, and accepts it when it is within
-5% of the best move.
+5% of the best move in that position. That solves the puzzle, on a later move too. A
+move that misses by less than 12% gets a deeper look (depth 17) before it is refused.
+A refused move that is no blunder and leaves you at least level is called a decent
+move, but it still counts as a wrong try. After 10 seconds without an answer the coach
+says so, and the try does not count against you.
+
+Each move has its own two hints: first the piece, then where it goes.
 
 ### The puzzle library (`lib/puzzles/puzzle_library.dart`)
 

@@ -153,8 +153,9 @@ themselves.
 
 1. On **Home**, tap **Practice your mistakes**. You can also open **Puzzles** and
    tap **Train now**.
-2. Find the better move and play it on the board. Stuck? Tap **Hint**, or **Show
-   solution**.
+2. Find the better move and play it on the board. When it wins a piece or
+   more a few moves later, you play up to three moves, and the line above the
+   board says how many. Stuck? Tap **Hint**, or **Show solution**.
 3. Afterwards, use the arrows under the board to go through the moves again, or
    tap **Analyze** to try other ideas.
 

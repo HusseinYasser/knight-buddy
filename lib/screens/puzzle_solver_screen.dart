@@ -275,10 +275,18 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
             run.acceptAlternative(move) != null) {
           _show(run.position, last: move, interactive: false);
           _finishSolved(
-            instead: wanted == null ? null : before.makeSan(wanted).$2,
+            instead: wanted == null
+                ? null
+                : anotherGoodMove(
+                    fen: before.fen,
+                    uci: move.uci,
+                    san: before.makeSan(move).$2,
+                    pick: before.makeSan(wanted).$2,
+                    you: _puzzle.side,
+                  ),
           );
         } else {
-          _wrong(move);
+          _wrong(move, close: answer == JudgeAnswer.close);
         }
     }
   }
@@ -296,7 +304,8 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     });
   }
 
-  void _wrong(Move move) {
+  /// [close]: a decent move, only not the best one.
+  void _wrong(Move move, {bool close = false}) {
     HapticFeedback.heavyImpact();
     _run.wrongMoves++;
     _wrongInARow++;
@@ -304,11 +313,14 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     setState(() {
       _phase = _Phase.playing;
       _lineOfMoves = false;
-      _mood = CoachMood.worried;
-      _title = 'Not that one';
+      _mood = close ? CoachMood.thinking : CoachMood.worried;
+      _title = close ? 'Good try' : 'Not that one';
       _message =
           _sameAsInGame(move) ??
           switch (_wrongInARow) {
+            _ when close =>
+              'That is a decent move, but there is a better one.'
+                  '${_wrongInARow > 1 ? ' A hint can point you the right way.' : ''}',
             1 => 'Look again.',
             2 => 'Still not it. A hint can point you the right way.',
             _ => 'You can also see the solution and try the next one.',
@@ -316,8 +328,8 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     });
   }
 
-  /// [instead]: the move the puzzle asked for, when another good one was
-  /// played.
+  /// [instead]: what to say when another good move was played than the one the
+  /// puzzle asked for.
   void _finishSolved({String? instead}) {
     HapticFeedback.mediumImpact();
     final puzzle = _puzzle;
@@ -327,19 +339,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     _record(solved: true, clean: clean);
 
     final best = sanForUci(puzzle.fen, puzzle.solution.first) ?? '';
-    final String text;
-    if (instead != null) {
-      final reason = _reason;
-      text = reason != null && reason.concrete
-          ? [
-              'That works too.',
-              reason.problem(you: puzzle.side),
-              if (reason.wins != null) ?reason.better(you: puzzle.side),
-            ].join(' ')
-          : 'That works too. The engine\'s pick was $instead.';
-    } else {
-      text = _why(puzzle, best);
-    }
+    final text = instead ?? _why(puzzle, best);
     setState(() {
       _phase = _Phase.solved;
       _lineOfMoves = false;
@@ -356,7 +356,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
 
   /// The move from the game, tried again: what is wrong with it.
   String? _sameAsInGame(Move move) {
-    if (move.uci != _puzzle.playedUci) return null;
+    if (!_run.isMoveFromGame(move)) return null;
     final reason = _reason;
     if (reason == null || (reason.loses == null && reason.matedIn == null)) {
       return 'That is what you played in the game. Look for something better.';
@@ -365,12 +365,14 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
         '${reason.problem(you: _puzzle.side)}';
   }
 
-  /// Plays the next moves of the engine's line, when the point of the solution
-  /// only shows a few moves later. They can be stepped through afterwards.
+  /// Plays what is left of the engine's line after the solution, when its point
+  /// only shows then: taking back, for example. The moves can be stepped
+  /// through afterwards.
   Future<void> _playFollowUp() async {
     if (_puzzle.mateIn != null) return;
-    final moves = _reason?.followUp ?? const <String>[];
-    if (moves.isEmpty) return;
+    final found = _puzzle.solution.length - 1;
+    final moves = [...?_reason?.followUp.skip(found)];
+    if (moves.isEmpty || _run.position.isGameOver) return;
     final run = _run;
     setState(() => _showing = true);
     for (final uci in moves) {
@@ -396,7 +398,13 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
     if (reason != null && reason.concrete) {
       return [
         reason.problem(you: puzzle.side),
-        ?reason.better(you: puzzle.side),
+        if (reason.wins case final wins?)
+          winningMoves(puzzle.fen, [
+            puzzle.solution.first,
+            ...reason.followUp,
+          ], wins)
+        else
+          ?reason.better(you: puzzle.side),
       ].join(' ');
     }
     // A library puzzle ends when its point is made.
@@ -405,7 +413,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
       puzzle.solution,
       puzzle.side,
     );
-    if (wins != null) return '$san wins ${wins.what(atOnce: wins.plies == 1)}.';
+    if (wins != null) return winningMoves(puzzle.fen, puzzle.solution, wins);
     final said = MoveCaptioner(you: puzzle.side)
         .purposeOnly(
           fenBefore: puzzle.fen,
@@ -441,7 +449,7 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
               Arrow(
                 color: bestMoveArrowColor,
                 orig: expected.from,
-                dest: expected.to,
+                dest: destinationOf(_run.position, expected),
               ),
             };
       _mood = CoachMood.thinking;
@@ -684,7 +692,10 @@ class _PuzzleSolverScreenState extends State<PuzzleSolverScreen> {
                     height: _promptHeight,
                     child: Center(
                       child: Text(
-                        puzzlePrompt(_puzzle),
+                        puzzlePrompt(
+                          _puzzle,
+                          found: done ? 0 : _run.foundMoves,
+                        ),
                         key: const Key('puzzle-prompt'),
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: Palette.text,

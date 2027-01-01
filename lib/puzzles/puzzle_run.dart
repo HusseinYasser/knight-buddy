@@ -49,11 +49,12 @@ class PuzzleRun {
   /// not "clean" and the puzzle comes back sooner.
   int wrongMoves = 0;
   int hintLevel = 0;
+  bool hintUsed = false;
   bool solutionShown = false;
 
   Position get position => _position;
   bool get solved => _solved;
-  bool get clean => wrongMoves == 0 && hintLevel == 0 && !solutionShown;
+  bool get clean => wrongMoves == 0 && !hintUsed && !solutionShown;
 
   /// The user's turn to move.
   bool get userToMove => !_solved && _pendingReply == null;
@@ -66,6 +67,11 @@ class PuzzleRun {
   Move? get expectedMove => _solved || _step >= puzzle.solution.length
       ? null
       : parseUciMove(_position, puzzle.solution[_step]);
+
+  /// Whether [move] is what the user played here in their game. Later in the
+  /// line the same squares are another move.
+  bool isMoveFromGame(Move move) =>
+      _line.isEmpty && puzzle.isMoveFromGame(_position, move);
 
   /// How many of the user's moves have been found.
   int get foundMoves => _solved ? puzzle.userMoves : (_step + 1) ~/ 2;
@@ -86,6 +92,7 @@ class PuzzleRun {
     }
 
     _put(played);
+    hintLevel = 0;
     final done = next.isCheckmate || _step + 1 >= puzzle.solution.length;
     if (done) {
       _solved = true;
@@ -123,9 +130,12 @@ class PuzzleRun {
     return _position;
   }
 
-  /// The first hint shows which piece to move; the second also where to.
-  /// Returns the new level (1 or 2).
-  int nextHint() => hintLevel = hintLevel >= 2 ? 2 : hintLevel + 1;
+  /// The first hint for a move shows which piece to move; the second also where
+  /// to. Returns the new level (1 or 2).
+  int nextHint() {
+    hintUsed = true;
+    return hintLevel = hintLevel >= 2 ? 2 : hintLevel + 1;
+  }
 
   /// Plays out the rest of the solution on a copy of the board and returns the
   /// moves, so the screen can show them. Marks the puzzle as not clean.

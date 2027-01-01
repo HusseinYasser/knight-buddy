@@ -31,7 +31,7 @@ class LineOutcome {
   final List<Role> won;
   final List<Role> lost;
 
-  /// Pawns of the winning side that promoted on the way.
+  /// Pawns of the winning side that became a queen, and still are one.
   final int newQueens;
 
   /// The first move takes more than is won in the end: the rest is traded.
@@ -308,6 +308,8 @@ class MistakeReason {
     if (played == null) return null;
     final mover = start.turn;
     final (after, playedSan) = start.makeSan(played);
+    bestLine = _withQueens(start, bestLine);
+    replyLine = _withQueens(after, replyLine);
     final best = bestLine.isEmpty ? null : parseUciMove(start, bestLine.first);
     final reply = replyLine.isEmpty
         ? null
@@ -411,6 +413,31 @@ class MistakeReason {
           played is NormalMove &&
           losesCastlingByKingMove(start, played, best, start.ply + 1),
     );
+  }
+
+  /// [line] with a queen where a later move promotes to a rook or a bishop. The
+  /// engine picks one of those at random when the piece is about to be taken;
+  /// nobody else would. The line ends there if it cannot go on with a queen.
+  static List<String> _withQueens(Position start, List<String> line) {
+    var pos = start;
+    final out = <String>[];
+    for (final (i, uci) in line.indexed) {
+      final move = parseUciMove(pos, uci);
+      if (move == null) break;
+      if (move case NormalMove(promotion: Role.rook || Role.bishop)
+          when i > 0) {
+        final queen = move.withPromotion(Role.queen);
+        final after = pos.play(queen);
+        if (!after.isStalemate) {
+          out.add(queen.uci);
+          pos = after;
+          continue;
+        }
+      }
+      out.add(uci);
+      pos = pos.play(move);
+    }
+    return out;
   }
 
   /// Three moves of the player's, and three of the opponent's after the one
