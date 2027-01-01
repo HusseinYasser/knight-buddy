@@ -5,8 +5,8 @@ Windows; the steps below were tried on Linux.
 
 ## 1. Get ready
 
-1. Install [Flutter](https://docs.flutter.dev/get-started/install) (stable). The
-   automatic checks use version 3.50.3.
+1. Install [Flutter](https://docs.flutter.dev/get-started/install) (stable), in
+   the version that `pubspec.yaml` names under `environment`.
 2. Get the code and, in its folder, run `flutter pub get`.
 3. Run `flutter doctor` and fix what it reports for the kind of device you want.
 
@@ -49,9 +49,6 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
   nearly all phones of recent years, **armeabi-v7a** for old ones and **x86_64**
   for emulators.
 - `-r` updates the app and keeps its data.
-- Stay with these files once you use them. Android refuses to go back to the
-  single big file (`flutter build apk --release`), because the split files have a
-  higher version number.
 - An app you built is signed with the debug key that Android's tools made on your
   computer. It cannot update one from the
   Releases page, or the other way round. Android then asks you to uninstall
@@ -101,6 +98,35 @@ The pictures show made-up players and games, listed in
 `engine_answers.json.gz` next to it. If you change a game or a move in a picture,
 the test asks the `stockfish` program on your computer and saves the new answers.
 That takes a fraction of a second for each new position.
+
+## 7. Make a release (maintainer)
+
+GitHub builds the app without a signature, and the maintainer signs it on their
+own computer. The key is never on GitHub, and never in this folder. Merging a
+pull request releases nothing: only a version tag starts a release.
+
+1. In a pull request, raise the version in `pubspec.yaml` and write
+   `docs/releases/v<version>.md`. The number after the `+` must go up every time,
+   or phones refuse the update.
+2. After the merge, tag that commit on `main`:
+   ```bash
+   git tag v1.0.0 && git push origin v1.0.0
+   ```
+   GitHub checks that the tag is the app's version and builds the app. The
+   unsigned file stays with that run for 7 days. Phones do not install it.
+3. When the run is done, sign it. The script downloads the file, asks where the key
+   is and for its password, checks the signer and uploads a **draft** release:
+   ```bash
+   tool/sign_release.sh v1.0.0
+   ```
+   It needs `gh`, `java` and `apksigner` in your `PATH`. `apksigner` is in the
+   Android SDK, under `build-tools/<version>`.
+4. Install the signed file on a phone, over the version before, and try it. Then
+   publish the draft on GitHub.
+
+`docs/release-certificate.txt` holds the SHA-256 fingerprint of the signing
+certificate, as `apksigner verify --print-certs` shows it. The script refuses to
+upload anything signed with another key.
 
 ## When something goes wrong
 

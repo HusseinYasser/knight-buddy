@@ -712,7 +712,6 @@ knight is our own drawing, made by `tool/brand/knight.py`).
 - **Coach games are not saved.** Leaving one loses it.
 - **iPhone is untested.** GitHub builds it every week, but nobody has run it on an
   iPhone, and it is not available to install.
-- **The release is signed with a debug key.** That needs fixing before publishing.
 - **The app is about 137 MB**, of which 109 MB is Stockfish's neural network.
 - **Not every piece set can be added.** Many sets in the board library are for
   non-commercial use only, which does not fit an open-source app. The six offered are

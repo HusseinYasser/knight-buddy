@@ -56,9 +56,6 @@ that version has never been tried on a real phone and is not available.
 
 ## Install it
 
-> **Coming with the first release.** There is nothing to download yet. These
-> steps will work once the first version is on the Releases page.
-
 You need Android 7.0 or newer and a 64-bit phone, which nearly all phones of
 recent years are.
 
@@ -75,7 +72,12 @@ recent years are.
 
 **To update**, download the newer file and open it the same way. Do not
 uninstall the old version first: installing over it keeps your data. The app
-does not look for updates by itself.
+does not look for updates by itself. On GitHub, **Watch**, **Custom**, **Releases**
+sends you an email when there is a new version.
+
+**To check that a file is really ours**, run `apksigner verify --print-certs` on it.
+The SHA-256 digest must be the one in
+[docs/release-certificate.txt](docs/release-certificate.txt).
 
 ## How to use it
 
