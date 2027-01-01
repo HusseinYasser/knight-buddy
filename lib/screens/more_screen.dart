@@ -119,7 +119,7 @@ class MoreScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Knight Buddy 1.0.0', style: theme.textTheme.titleSmall),
+                  Text('Knight Buddy 1.0.1', style: theme.textTheme.titleSmall),
                   const SizedBox(height: Space.xs),
                   Text(
                     'Created by Hussein Yasser',
