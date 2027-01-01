@@ -131,26 +131,28 @@ upload anything signed with another key.
 ### Reproducible builds
 
 Anyone can build a release and get the same file as GitHub, byte for byte, before it
-is signed. That shows the app was made from this code and nothing else. It takes:
+is signed. That shows the app was made from this code and nothing else. To check a
+release, from 1.0.1 on:
 
-- **The same versions** of Flutter and the packages. `pubspec.yaml` and
-  `pubspec.lock` name them.
+```bash
+tool/verify_release.sh v1.0.1
+```
+
+It downloads the app, checks that it has our signature, builds the same version on
+your computer and says `SAME` or `DIFFERENT`. It needs Linux, everything for building
+the Android app (see above) with the Flutter version from `pubspec.yaml`, `apksigner`
+from Android's build tools in your `PATH`, and
+[apksigcopier](https://github.com/obfusk/apksigcopier)
+(`sudo apt install apksigcopier`).
+
+Two builds are only the same with:
+
 - **The same folder**, `/home/runner/work/knight-buddy/knight-buddy`, because Dart
-  writes the path of one file into the app.
-- **A patch for Flutter**, which otherwise lists pictures in the order the disk
-  returns them:
-  ```bash
-  cd <your flutter folder>
-  git apply <this repo>/tool/flutter-sorted-assets.patch
-  rm -f bin/cache/flutter_tools.snapshot
-  ```
-- **The command from `release.yml`**, with `ORG_GRADLE_PROJECT_unsigned=true`.
-
-Libraries are built without a build ID (`android/build.gradle.kts`), because that
-depends on the folder too. To compare with a signed release, use
-[apksigcopier](https://github.com/obfusk/apksigcopier):
-`apksigcopier compare <release>.apk --unsigned <your build>.apk`. This works from
-1.0.1 on.
+  writes the path of one file into the app. The script tells you how to create it.
+- **A patch for Flutter** (`tool/flutter-sorted-assets.patch`), which otherwise lists
+  pictures in the order the disk returns them. The script patches a copy.
+- **No build IDs** in the libraries (`android/build.gradle.kts`), because those depend
+  on the folder too.
 
 ## When something goes wrong
 
