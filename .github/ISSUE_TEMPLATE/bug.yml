@@ -1,0 +1,27 @@
+name: Something is broken
+description: The app crashes, looks wrong or does something you did not expect.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out names you do not want to share, also in screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you get? A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: In Android's settings, under Apps, Knight Buddy.
+      placeholder: 1.0.0

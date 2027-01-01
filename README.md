@@ -249,10 +249,9 @@ for Linux, and help when something goes wrong.
 
 ## Report a bug or help out
 
-- **Found a bug or have an idea?** [Open an issue](../../issues). Say what you
-  did, what you expected and what happened, with your phone model and Android
-  version. For a wrong explanation, paste the game and the move number. Issues
-  are public, so leave out names you do not want to share.
+- **Found a bug, a wrong explanation or have an idea?**
+  [Open an issue](../../issues/new/choose) and pick the form that fits. Issues are
+  public, so leave out names you do not want to share.
 - **Want to change the code?** For anything big, open an issue first. Run
   `dart format lib test`, `flutter analyze` and `flutter test`, then send a pull
   request.
