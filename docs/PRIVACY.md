@@ -27,7 +27,7 @@ may read:
 | The profile picture | The picture's address | When a picture is shown. Only from chess.com's own picture server, `images.chesscomfiles.com` |
 
 Like any website you visit, chess.com also sees your internet address (IP
-address). The requests for data carry the app's name (`KnightBuddy/0.1`), and
+address). The requests for data carry the app's name (`KnightBuddy/1.0`), and
 nothing about you or your phone. What chess.com does with this is covered by
 [its own privacy policy](https://www.chess.com/legal/privacy).
 
@@ -70,8 +70,10 @@ More about it: [android-backup.md](android-backup.md).
   If backup is on, delete the backup too, or Android may bring the data back when
   you install the app again.
 
-**Disconnect** only hides an account's data. It comes back when you connect the
-same name again.
+**Disconnect** removes the username, the last rapid rating and, if it came from
+chess.com, the last game you opened. A pasted game stays. The account's profile,
+puzzle progress and coach level are only hidden. They come back when you connect
+the same name again.
 
 ## Permissions
 
