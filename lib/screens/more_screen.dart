@@ -122,6 +122,12 @@ class MoreScreen extends StatelessWidget {
                   Text('Knight Buddy 1.0.0', style: theme.textTheme.titleSmall),
                   const SizedBox(height: Space.xs),
                   Text(
+                    'Created by Hussein Yasser',
+                    key: const Key('about-author'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: Space.sm),
+                  Text(
                     'Games are analyzed on your phone by Stockfish. '
                     'The app only goes online to get games, ratings and '
                     'pictures from chess.com.',

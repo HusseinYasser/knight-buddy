@@ -274,6 +274,8 @@ people who play on chess.com and want something simple.
 
 ## Credits and license
 
+Knight Buddy was created by [Hussein Yasser](https://github.com/HusseinYasser).
+
 Everything we use from others is listed with its license in
 [THIRD_PARTY.md](THIRD_PARTY.md).
 

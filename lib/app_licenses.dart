@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 /// Where the app's source code is (the GPL asks to say so).
 const sourceCodeUrl = 'https://github.com/HusseinYasser/knight-buddy';
 
+/// Has to stay in every version that is shared: see TRADEMARKS.md.
+const authorCredit =
+    'Knight Buddy was originally created by Hussein Yasser, $sourceCodeUrl';
+
 const appLicenseNotice =
     'Knight Buddy is free software. You may use, change and share it under '
     'the GNU General Public License, version 3. It comes with no warranty.';
@@ -17,10 +21,12 @@ const appLicenseNotice =
 const _entries = <(String, String, String?)>[
   (
     'Knight Buddy',
-    'Copyright (C) 2026 the Knight Buddy authors\n\n'
+    'Copyright (C) 2026 Hussein Yasser and the Knight Buddy contributors\n\n'
+        '$authorCredit\n\n'
         '$appLicenseNotice\n\n'
         'Additional terms (section 7 of the license): changed versions must '
-        'say that they are changed. No rights are given to use the name '
+        'say that they are changed, and every version must keep the line '
+        'above about who created it. No rights are given to use the name '
         '"Knight Buddy", its logo or its icon for them, or the names of the '
         'authors for advertising. See TRADEMARKS.md in the source code.\n\n'
         'Source code: $sourceCodeUrl',
@@ -28,7 +34,7 @@ const _entries = <(String, String, String?)>[
   ),
   (
     'Accuracy calculation (Lichess)',
-    'Copyright (C) the Lichess authors and the Knight Buddy authors\n\n'
+    'Copyright (C) the Lichess authors and Hussein Yasser\n\n'
         'How the accuracy of a game is worked out follows the code of the '
         'Lichess server (AccuracyPercent.scala in '
         'https://github.com/lichess-org/lila), changed by us: opening moves '
@@ -119,6 +125,6 @@ void openLicenses(BuildContext context) {
   showLicensePage(
     context: context,
     applicationName: 'Knight Buddy',
-    applicationLegalese: '$appLicenseNotice\n\nSource code: $sourceCodeUrl',
+    applicationLegalese: '$authorCredit\n\n$appLicenseNotice',
   );
 }

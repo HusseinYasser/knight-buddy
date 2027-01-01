@@ -23,6 +23,11 @@ void main() {
     final byName = {for (final e in found) e.packages.single: _text(e)};
     expect(byName['Knight Buddy'], contains('TERMS AND CONDITIONS'));
     expect(byName['Knight Buddy'], contains(sourceCodeUrl));
+    expect(byName['Knight Buddy'], contains(authorCredit));
+    expect(
+      File('TRADEMARKS.md').readAsStringSync(),
+      contains('Hussein Yasser'),
+    );
     final accuracy = byName['Accuracy calculation (Lichess)'];
     expect(accuracy, contains('GNU AFFERO GENERAL PUBLIC LICENSE'));
     expect(accuracy, contains('END OF TERMS AND CONDITIONS'));
@@ -61,6 +66,7 @@ void main() {
     final about = t.widget<Text>(find.byKey(const Key('about-licence'))).data!;
     expect(about, contains('no warranty'));
     expect(about, contains(sourceCodeUrl));
+    expect(find.text('Created by Hussein Yasser'), findsOneWidget);
     await snapshot(t, 'more-licenses-row');
 
     await t.tap(row);
