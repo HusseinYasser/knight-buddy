@@ -114,13 +114,15 @@ pull request releases nothing: only a version tag starts a release.
    ```
    GitHub checks that the tag is the app's version and builds the app. The
    unsigned file stays with that run for 7 days. Phones do not install it.
-3. When the run is done, sign it. The script downloads the file, asks for the
-   key's password, checks the result and uploads it as a **draft** release:
+3. When the run is done, sign it. The script downloads the file, asks where the key
+   is and for its password, checks the signer and uploads a **draft** release:
    ```bash
    tool/sign_release.sh v1.0.0
    ```
-4. Install the file from `build/release/` on a phone, over the version before, and
-   try it. Then publish the draft on GitHub.
+   It needs `gh`, `java` and `apksigner` in your `PATH`. `apksigner` is in the
+   Android SDK, under `build-tools/<version>`.
+4. Install the signed file on a phone, over the version before, and try it. Then
+   publish the draft on GitHub.
 
 `docs/release-certificate.txt` holds the SHA-256 fingerprint of the signing
 certificate, as `apksigner verify --print-certs` shows it. The script refuses to
