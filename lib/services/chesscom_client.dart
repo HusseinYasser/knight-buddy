@@ -24,7 +24,7 @@ class ChessComClient {
 
   static const _host = 'api.chess.com';
   // chess.com asks API clients to identify themselves. Generic on purpose.
-  static const _headers = {'User-Agent': 'KnightBuddy/0.1'};
+  static const _headers = {'User-Agent': 'KnightBuddy/1.0'};
 
   static const _unexpected = ChessComException(
     'Unexpected response from chess.com',

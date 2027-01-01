@@ -22,7 +22,7 @@ Lichess or the Stockfish team.
 | incbin (inside Stockfish) | Dale Weiler | [source](https://github.com/graphitemaster/incbin) | Public domain (Unlicense) | OK |
 | stockfish, the Flutter package around the engine | Arjan Aswal | 1.8.1, [pub.dev](https://pub.dev/packages/stockfish), in `packages/stockfish`, **changed by us**: see [its README](packages/stockfish/README.md) | GPL-3.0 | OK |
 | chessground (the board) | Lichess | 11.1.2, [source](https://github.com/lichess-org/flutter-chessground) | GPL-3.0 (no "or later") | OK |
-| dartchess (the chess rules) | Lichess | 0.15.0, [source](https://github.com/lichess-org/dartchess) | GPL-3.0 (no "or later") | OK |
+| dartchess (the chess rules) | Lichess | 0.15.1, [source](https://github.com/lichess-org/dartchess) | GPL-3.0 (no "or later") | OK |
 
 ## Piece sets
 
@@ -52,7 +52,7 @@ chessground has no sounds, and the app plays none.
 | Comic Letters: Bangers without its digits and percent sign, **renamed and changed by us** | The Bangers Project Authors | 2.100, [source](https://github.com/googlefonts/bangers) | [OFL 1.1](assets/fonts/ComicLetters-OFL.txt), no reserved font name | OK, as above |
 | Comic Digits: the digits and percent sign of Luckiest Guy, **renamed and changed by us** | Brian J. Bonislawsky, Astigmatic | 1.001, [source](https://github.com/google/fonts/tree/main/apache/luckiestguy) | [Apache 2.0](assets/fonts/ComicDigits-LICENSE.txt) | OK |
 | Material Icons (only the icons we use) | Google | Comes with the Flutter SDK 3.50.3 | [CC BY 4.0](assets/licenses/MaterialIcons-LICENSE.txt) in the Flutter SDK; [Apache 2.0](https://github.com/google/material-design-icons/blob/master/LICENSE) at Google | OK, both |
-| Cupertino Icons | Vladimir Kharlampidi | 1.0.9, [pub.dev](https://pub.dev/packages/cupertino_icons) | MIT | OK |
+| Cupertino Icons | Vladimir Kharlampidi | 2.0.0, [pub.dev](https://pub.dev/packages/cupertino_icons) | MIT | OK |
 
 The move badges, the book, the clock, bolt and bullet pictures, the default
 player picture and the paper background were drawn for this app.
@@ -109,7 +109,7 @@ The app's own licence page (More, About, Licenses) shows the full licence texts.
   1.10.2, string_scanner 1.4.1, term_glyph 1.2.2, typed_data 1.4.0,
   vector_math 2.4.3, web 1.1.2, xdg_directories 1.1.0.
 - **Apache-2.0, OK:** clock 1.1.3, material_color_utilities 0.13.0.
-- **MIT, OK:** cupertino_icons 1.0.9, yaml 3.1.4.
+- **MIT, OK:** cupertino_icons 2.0.0, yaml 3.1.4.
 - **GPL-3.0:** chessground, dartchess and stockfish, see above.
 - **The Flutter engine** (3.50.3, listed as `sky_engine`) holds many smaller
   libraries, such as Skia, ICU, HarfBuzz and FreeType. Their texts are collected

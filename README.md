@@ -87,7 +87,7 @@ The bar at the bottom has four tabs: **Home**, **Games**, **Puzzles** and
 1. On **Home**, type your chess.com username and tap **Connect**. The app never
    asks for your password.
 2. Your Rapid, Blitz and Bullet ratings and your recent games appear on Home.
-   The **Games** tab has all your games of the last two months.
+   The **Games** tab has the games of the last two months in which you played.
 
 While the app is open, it looks through your newest games in the background: a
 few at a time and at most 15 a day, to spare your battery. That fills your

@@ -114,18 +114,20 @@ the four tabs, and `look.dart` and `theme.dart` decide what everything looks lik
 ### From chess.com (`lib/services/chesscom_client.dart`)
 
 chess.com offers public data that anyone may read. The app asks for a player's
-list of monthly archives, then downloads the **newest two months**.
+list of monthly archives, then downloads the **newest two**. There is an archive only
+for a month with games, so after a long break they can be from long ago.
 
 - Variants (Chess960 and so on) and games without moves are skipped.
 - Each request waits at most 20 seconds. No connection, an unknown player, or too
   many requests each give a plain message.
-- The app identifies itself only as `KnightBuddy/0.1`.
+- The app identifies itself only as `KnightBuddy/1.0`.
 
 Home also asks for your ratings and your profile picture. Opening a game from
 chess.com asks for the picture and title of both players.
 
 **Looking up and connecting are different.** Loading somebody's games only shows
-them. Only **Connect** makes that account yours.
+them. **Connect** makes the app remember that username and build its profile and
+puzzles. It is not a login: the app does not check that the account is yours.
 
 ### Pasted games (`lib/screens/import_screen.dart`)
 
@@ -395,7 +397,7 @@ Code: `lib/learning/profile_catch_up.dart`, started by
 It runs when the app opens or comes back to the front, when you connect an account,
 and when you ask for it.
 
-1. Download the last two months of games.
+1. Download the two newest monthly archives.
 2. Save every result for the win, draw and loss numbers.
 3. Look at your **newest 30** games. Pick **5** that are not in the profile, or old
    records that need updating.
@@ -704,8 +706,7 @@ knight is our own drawing, made by `tool/brand/knight.py`).
 - **Depth 14 is good, not perfect.** A stronger engine will sometimes disagree.
 - **No adjustment for your rating.** chess.com makes one, so the same move can be
   labeled differently there.
-- **Two months.** Games older than chess.com's last two monthly archives are not
-  downloaded.
+- **Two months.** Only the last two months in which you played are downloaded.
 - **Mistake types are cautious.** Some mistakes stay "Other slips" because no pattern
   could be proven.
 - **Coach games are not saved.** Leaving one loses it.
