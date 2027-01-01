@@ -14,9 +14,11 @@ run=$(gh run list --workflow release.yml --commit "$(git rev-parse "$tag^{commit
   --status success --json databaseId --jq '.[0].databaseId // error("no finished build")')
 gh run download "$run" --name unsigned-apk --dir "$dir"
 
-# Sign it. apksigner asks for the key's password.
+# Sign it. apksigner asks for the key's password. It must not move files around
+# inside the app, or the signature does not fit F-Droid's build of the same code.
 read -rep "Path to release.p12: " key
-apksigner sign --ks "${key/#\~/$HOME}" --out "$apk" "$dir/app-arm64-v8a-release.apk"
+apksigner sign --ks "${key/#\~/$HOME}" --alignment-preserved true \
+  --out "$apk" "$dir/app-arm64-v8a-release.apk"
 
 # Stop if this is not the key that earlier releases were signed with.
 apksigner verify --print-certs "$apk" | grep -Ff docs/release-certificate.txt ||

@@ -128,6 +128,32 @@ pull request releases nothing: only a version tag starts a release.
 certificate, as `apksigner verify --print-certs` shows it. The script refuses to
 upload anything signed with another key.
 
+### Reproducible builds
+
+Anyone can build a release and get the same file as GitHub, byte for byte, before it
+is signed. That shows the app was made from this code and nothing else. To check a
+release, from 1.0.1 on:
+
+```bash
+tool/verify_release.sh v1.0.1
+```
+
+It downloads the app, checks that it has our signature, builds the same version on
+your computer and says `SAME` or `DIFFERENT`. It needs Linux, everything for building
+the Android app (see above) with the Flutter version from `pubspec.yaml`, `apksigner`
+from Android's build tools in your `PATH`, and
+[apksigcopier](https://github.com/obfusk/apksigcopier)
+(`sudo apt install apksigcopier`).
+
+Two builds are only the same with:
+
+- **The same folder**, `/home/runner/work/knight-buddy/knight-buddy`, because Dart
+  writes the path of one file into the app. The script tells you how to create it.
+- **A patch for Flutter** (`tool/flutter-sorted-assets.patch`), which otherwise lists
+  pictures in the order the disk returns them. The script patches a copy.
+- **No build IDs** in the libraries (`android/build.gradle.kts`), because those depend
+  on the folder too.
+
 ## When something goes wrong
 
 **`cannot find -lstdc++` (Ubuntu or Pop!_OS 24.04).** The compiler picked a newer

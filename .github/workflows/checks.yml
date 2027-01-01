@@ -49,5 +49,7 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
       - run: flutter pub get --enforce-lockfile
+      - name: The release's Flutter patch still fits
+        run: git -C "$FLUTTER_ROOT" apply --check "$GITHUB_WORKSPACE/tool/flutter-sorted-assets.patch"
       - name: Build
         run: flutter build apk --release --split-per-abi --target-platform android-arm64
