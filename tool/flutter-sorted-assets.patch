@@ -1,0 +1,14 @@
+diff --git a/packages/flutter_tools/lib/src/asset.dart b/packages/flutter_tools/lib/src/asset.dart
+index 8ae53dda696..ee9a9b5f89a 100644
+--- a/packages/flutter_tools/lib/src/asset.dart
++++ b/packages/flutter_tools/lib/src/asset.dart
+@@ -1688,7 +1688,8 @@ class _AssetDirectoryCache {
+           .where((Directory dir) => _assetVariantDirectoryRegExp.hasMatch(dir.basename))
+           .expand((Directory dir) => dir.listSync())
+           .whereType<File>()
+-          .toList();
++          .toList()
++        ..sort((File a, File b) => a.path.compareTo(b.path));
+     }
+     final File assetFile = _fileSystem.file(assetPath);
+     final List<File> potentialVariants = _variantsPerFolder[directoryName]!;

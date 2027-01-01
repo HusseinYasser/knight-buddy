@@ -25,6 +25,12 @@ jobs:
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version-file: pubspec.yaml
+      # Flutter lists pictures in the order the disk returns them. Sorted, every
+      # build of the same code is the same file.
+      - name: Patch Flutter
+        run: |
+          git -C "$FLUTTER_ROOT" apply "$GITHUB_WORKSPACE/tool/flutter-sorted-assets.patch"
+          rm "$FLUTTER_ROOT/bin/cache/flutter_tools.snapshot"
       - run: flutter pub get --enforce-lockfile
       - name: Build
         env:

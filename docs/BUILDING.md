@@ -128,6 +128,30 @@ pull request releases nothing: only a version tag starts a release.
 certificate, as `apksigner verify --print-certs` shows it. The script refuses to
 upload anything signed with another key.
 
+### Reproducible builds
+
+Anyone can build a release and get the same file as GitHub, byte for byte, before it
+is signed. That shows the app was made from this code and nothing else. It takes:
+
+- **The same versions** of Flutter and the packages. `pubspec.yaml` and
+  `pubspec.lock` name them.
+- **The same folder**, `/home/runner/work/knight-buddy/knight-buddy`, because Dart
+  writes the path of one file into the app.
+- **A patch for Flutter**, which otherwise lists pictures in the order the disk
+  returns them:
+  ```bash
+  cd <your flutter folder>
+  git apply <this repo>/tool/flutter-sorted-assets.patch
+  rm -f bin/cache/flutter_tools.snapshot
+  ```
+- **The command from `release.yml`**, with `ORG_GRADLE_PROJECT_unsigned=true`.
+
+Libraries are built without a build ID (`android/build.gradle.kts`), because that
+depends on the folder too. To compare with a signed release, use
+[apksigcopier](https://github.com/obfusk/apksigcopier):
+`apksigcopier compare <release>.apk --unsigned <your build>.apk`. This works from
+1.0.1 on.
+
 ## When something goes wrong
 
 **`cannot find -lstdc++` (Ubuntu or Pop!_OS 24.04).** The compiler picked a newer
